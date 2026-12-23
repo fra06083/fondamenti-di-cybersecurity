@@ -1,0 +1,46 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{26-01-2026}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame. Punteggio massimo: 30/30.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Bob usa il crittosistema RSA per ricevere messaggi da Alice. Bob sceglie:
+\begin{itemize}[leftmargin=1.5em,itemsep=0pt,topsep=2pt]
+\item $p=13$, $q=17$;
+\item il suo esponente pubblico è $e=7$.
+\end{itemize}
+Bob pubblica il prodotto $N=pq=221$ e l'esponente $e=7$.
+\begin{enumerate}[label=\arabic*)]
+\item Verificare che $e=7$ è un esponente valido per l'algoritmo RSA.
+\item Calcolare $d$, la chiave privata di Bob.
+\end{enumerate}
+Alice vuole inviare a Bob il testo $P=20$, cifrandolo:
+\begin{enumerate}[label=\arabic*),resume]
+\item Che valore Alice invia a Bob?
+\item Verificare che Bob riesca a decifrare tale messaggio.
+\end{enumerate}
+\textit{[Scrivere tutti i passaggi per ottenere il risultato per tutte le domande 1), 2), 3) e 4).]}
+\punti{12 punti / 30}
+
+\item Descrivere in dettaglio il protocollo di Diffie-Hellman e discutere i suoi aspetti di sicurezza e l'attacco MiTM. \punti{6 punti / 30}
+
+\item
+\begin{enumerate}[label=\alph*)]
+\item Definire il Feistel Network illustrando con una figura.
+\item Descrivere in dettaglio il Cifrario Double DES e i suoi vantaggi rispetto a DES.
+\end{enumerate}
+\punti{6 punti / 30}
+
+\item \textbf{Buffer Overflow.}
+\begin{enumerate}[label=\alph*)]
+\item Descrivere in cosa consiste un attacco di tipo buffer overflow.
+\item Quando è possibile attuarlo?
+\item Fornire un esempio semplice di un programma vulnerabile.
+\item Esistono precauzioni o contromisure?
+\end{enumerate}
+\punti{6 punti / 30}
+\end{enumerate}
+
+\end{document}

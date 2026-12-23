@@ -1,0 +1,42 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{03-06-2024}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame. Punteggio massimo: 24/24; durata: 1 ora e 40 minuti; superamento con somma del punteggio d'esame e delle esercitazioni $\ge 18$.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Alice usa il crittosistema RSA per ricevere messaggi da Bob. Alice sceglie:
+\begin{itemize}[leftmargin=1.5em,itemsep=0pt,topsep=2pt]
+\item $p=11$, $q=19$;
+\item il suo esponente pubblico è $e=7$.
+\end{itemize}
+Alice pubblica il prodotto $n=pq=209$ e l'esponente $e=7$.
+\begin{enumerate}[label=\alph*)]
+\item Verificare che $e=7$ è un esponente valido per l'algoritmo RSA.
+\item Calcolare $d$, la chiave privata di Alice.
+\end{enumerate}
+Bob vuole inviare ad Alice il testo $P=14$, cifrandolo:
+\begin{enumerate}[label=\alph*),resume]
+\item Che valore Bob invia ad Alice?
+\item Verificare che Alice riesca a decifrare tale messaggio.
+\end{enumerate}
+\punti{6 punti / 24}
+
+\item Consideriamo lo Shift Cipher e supponiamo che le chiavi vengano utilizzate con la stessa probabilità. Dimostrare che lo Shift Cipher fornisce la Perfect Secrecy. \punti{5 punti / 24}
+
+\item Descrivere in cosa consiste un attacco di tipo buffer overflow. Quando è possibile attuarlo? Esistono precauzioni o contromisure? \punti{4 punti / 24}
+
+\item Spiegare il meccanismo WEP (Wired Equivalent Privacy).
+\begin{enumerate}[label=\alph*)]
+\item In quale standard senza fili/wireless viene utilizzato per assicurare l'autenticazione e la confidenzialità?
+\item Su quale algoritmo di cifratura si basa WEP?
+\item Quali sono le debolezze di questo algoritmo di cifratura?
+\item Discutere un esempio di attacco che può avere luogo con WEP.
+\end{enumerate}
+\punti{5 punti / 24}
+
+\item Quali sono i problemi della modalità ECB? \punti{4 punti / 24}
+\end{enumerate}
+
+\end{document}

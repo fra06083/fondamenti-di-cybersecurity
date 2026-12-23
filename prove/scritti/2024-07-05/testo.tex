@@ -1,0 +1,77 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{05-07-2024}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item \textbf{Crittoanalisi di un Cifrario Affine} ($y=e(x)=ax+b \bmod 26$).
+
+Molte tecniche di crittoanalisi sfruttano le proprietà statistiche della lingua (inglese in questo esercizio). Le stime nella tabella seguente sono state ottenute da Beker e Piper, che suddividono le 26 lettere in cinque gruppi:
+\begin{center}
+\small
+\begin{tabular}{c|c@{\qquad}c|c}
+\toprule
+lettera & probabilità & lettera & probabilità\\
+\midrule
+A & .082 & N & .067\\
+B & .015 & O & .075\\
+C & .028 & P & .019\\
+D & .043 & Q & .001\\
+E & .127 & R & .060\\
+F & .022 & S & .063\\
+G & .020 & T & .091\\
+H & .061 & U & .028\\
+I & .070 & V & .010\\
+J & .002 & W & .023\\
+K & .008 & X & .001\\
+L & .040 & Y & .020\\
+M & .024 & Z & .001\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}[label=\arabic*.]
+\item E, con probabilità circa 0.120;
+\item T, A, O, I, N, S, H, R, ciascuna con probabilità tra 0.06 e 0.09;
+\item D, L, ciascuna con probabilità circa 0.04;
+\item C, U, M, W, F, G, Y, P, B, ciascuna con probabilità tra 0.015 e 0.028;
+\item V, K, J, X, Q, Z, ciascuna con probabilità minore di 0.01.
+\end{enumerate}
+
+Supponiamo che Oscar abbia intercettato il testo cifrato mostrato nell'esempio seguente:
+\begin{center}
+\texttt{FMXVEDKAPHFERBNDKRXRSREFMORUDSDKDVSHVUFEDKAPRKDLYEVLRHHRH}
+\end{center}
+In questo ciphertext la lettera A appare 2 volte, la lettera R appare 8 volte, \ldots
+\begin{enumerate}[label=\arabic*)]
+\item Determinare la funzione di decifratura $d(y)$, ovvero i valori di $a$ e $b$ del Cifrario Affine utilizzando l'analisi statistica della lingua inglese (vedi tabella sopra). (Suggerimento: $e_K(E)=?$, $e_K(T)=?$). Vi ricordo che le scelte di $a$ e $b$ devono essere valide!
+\item Calcolare il plaintext del ciphertext di cui sopra.
+\end{enumerate}
+\punti{7 punti / 24}
+
+\item Sia $n$ un intero positivo. Un \textbf{quadrato latino} di ordine $n$ è un array $L$ di $n\times n$ degli interi $1,\ldots,n$ tale che ognuno degli $n$ interi ricorra esattamente una volta in ogni riga e in ogni colonna di $L$. Un esempio di quadrato latino di ordine 3 è il seguente:
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+1 & 2 & 3\\
+\hline
+3 & 1 & 2\\
+\hline
+2 & 3 & 1\\
+\hline
+\end{tabular}
+\end{center}
+Dato un qualsiasi quadrato latino $L$ di ordine $n$, possiamo definire un relativo Crittosistema quadrato latino. Prendiamo $\mathcal{P}=\mathcal{C}=\mathcal{K}=\{1,\ldots,n\}$. Per $1\le i\le n$, la regola di crittografia (encryption rule) è definita come $e_i(j)=L(i,j)$ (quindi ogni riga di $L$ dà origine a una regola di crittografia).
+
+\textbf{Domanda:} Dimostrare che questo crittosistema quadrato latino raggiunge la perfect secrecy a condizione che ogni chiave venga utilizzata con la stessa probabilità. (Suggerimento: Bayes' Theorem.)
+\punti{5 punti / 24}
+
+\item Che cos'è AES? Fornire lo schema generale di questo cifrario: ad ogni iterazione quali funzioni vengono eseguite? Spiegare brevemente lo scopo di ognuna di queste funzioni. \punti{4 punti / 24}
+
+\item Descrivere il concetto di anonimizzazione e che cos'è il Routing a Cipolla (Onion Routing); quest'ultimo meccanismo come garantisce l'anonimizzazione del traffico sulla rete? \punti{4 punti / 24}
+
+\item Unix utilizza un sistema di sicurezza composto da ACL (Access Control List) e Capabilities. Descrivere questi 2 meccanismi e cosa garantiscono assieme. \punti{4 punti / 24}
+\end{enumerate}
+
+\end{document}

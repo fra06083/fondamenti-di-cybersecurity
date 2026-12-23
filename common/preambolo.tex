@@ -1,0 +1,90 @@
+% Preambolo comune per testi e soluzioni degli esami
+\usepackage[italian]{babel}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  citecolor=blue!60!black,
+  pdftitle={Fondamenti di Cybersecurity -- Prove d'esame},
+  pdfauthor={Appunti e trascrizioni a cura della community}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  framerule=0.3pt,
+  rulecolor=\color{black!35},
+  backgroundcolor=\color{black!3},
+  xleftmargin=0.6em,
+  xrightmargin=0.6em
+}
+
+\definecolor{uniboross}{RGB}{145,20,25}
+\definecolor{noteblue}{RGB}{30,70,130}
+
+\theoremstyle{definition}
+\newtheorem*{definizione}{Definizione}
+\newtheorem*{teorema}{Teorema}
+\newtheorem*{esempio}{Esempio}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Zb}[1]{\mathbb{Z}_{#1}}
+\newcommand{\Prb}{\Pr}
+
+% Intestazione standard dei documenti
+\newcommand{\intestazione}[2]{%
+  \begin{center}
+    {\Large\bfseries Fondamenti di Cybersecurity}\\[2pt]
+    {\large #1}\\[2pt]
+    {\large\itshape #2}
+  \end{center}
+  \vspace{-0.2em}
+}
+
+% Punteggio a destra di una domanda
+\newcommand{\punti}[1]{\hfill\textbf{(#1)}}
+
+% Risposta evidenziata
+\newcommand{\risposta}{\par\smallskip\noindent\textbf{Risposta.}\ }
+
+% Nota redazionale
+\newcommand{\nota}[1]{\par\smallskip\noindent\textit{Nota: #1}\par}
+
+% Avviso di trascrizione
+\newcommand{\avviso}[1]{%
+  \begin{center}
+    \fcolorbox{black!35}{black!3}{\parbox{0.93\linewidth}{\small #1}}
+  \end{center}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Fondamenti di Cybersecurity}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\headheight}{14pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}

@@ -1,0 +1,45 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{12-09-2025}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame. Punteggio massimo: 30/30.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item \textbf{Shift Cipher.}
+\[
+y=e_k(x)=(x+k)\bmod 26,\qquad d_k(y)=(y-k)\bmod 26,\qquad x,y,k\in\Z_{26}=\{0,\ldots,25\}.
+\]
+Supponiamo che Eve abbia intercettato il seguente testo cifrato con uno Shift Cipher e una chiave $k$ ignota, dove $0\le k\le 25$:
+\begin{center}
+\texttt{KYGSKJOIEHKXYKIAXOZE}
+\end{center}
+\begin{enumerate}[label=\alph*)]
+\item Calcolare il plaintext del ciphertext di cui sopra (o in altre parole determinare la chiave $k$) utilizzando il metodo di exhaustive key search. Vi ricordo che la chiave $k$ utilizzata per cifrare il plaintext, utilizzando uno Shift Cipher, prende valori fra 0 e 25, e quando si utilizza il metodo di exhaustive key search ci si ferma quando si ottiene un testo che ha senso.
+\item Lo Shift cipher è un cifrario sicuro? Giustificare chiaramente la vostra risposta.
+\item Lo Shift cipher è un caso speciale di DUE altri cifrari che abbiamo visto a lezione. Quali sono? Giustificare chiaramente ed esaustivamente la vostra risposta.
+\end{enumerate}
+\punti{10 punti / 30}
+
+\item \textbf{Modes of operation of the Block ciphers.}
+
+Spiegare in modo dettagliato due modi di operazione fra i 3 modi (visti a lezione) che permettono di trasformare/convertire un Block Cipher in uno Stream Cipher. Illustrare le funzioni di Encryption e Decryption con delle figure. \punti{7 punti / 30}
+
+\item \textbf{Denial of Service (DoS).}
+\begin{enumerate}[label=\alph*)]
+\item Definire in modo dettagliato il DoS.
+\item Che cos'è il Distributed Denial of Service (DDoS)?
+\item Fornire e spiegare in modo dettagliato e preciso il DoS nel caso del protocollo TCP per un'architettura Client-Server durante la fase dello stabilimento della connessione.
+\end{enumerate}
+\punti{7 punti / 30}
+
+\item \textbf{Autenticazione/Password.}
+\begin{enumerate}[label=\alph*)]
+\item Cosa sono le Hash chains?
+\item Qual è il problema principale delle Hash chains e come viene risolto questo problema?
+\end{enumerate}
+\textit{[Rispondere in modo chiaro e dettagliato.]}
+\punti{6 punti / 30}
+\end{enumerate}
+
+\end{document}

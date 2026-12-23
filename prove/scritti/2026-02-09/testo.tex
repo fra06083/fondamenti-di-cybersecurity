@@ -1,0 +1,42 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{09-02-2026}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame. Punteggio massimo: 30/30; durata: 1 ora e 20 minuti; superamento con punteggio $\ge 18$.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Consideriamo il seguente Cifrario Affine: $e(x)=ax+b \bmod 26$, con $a=17$ e $b=6$, $(a,b)\in\Z_{26}\times\Z_{26}$.
+\begin{enumerate}[label=\Alph*.]
+\item $a=17$ è una scelta valida per il parametro ``$a$''? Giustificare il perché della propria risposta.
+\item $b=6$ è una scelta valida per il parametro ``$b$''? Giustificare il perché della propria risposta.
+\item Quante chiavi sono possibili? Giustificare la propria risposta.
+\item Calcolare la funzione di decifratura $d(y)$.
+\item Cifrare con questo cifrario il plaintext ``cybersecurity''.
+\item Decifrare il ciphertext ``itmzwjak'' utilizzando la funzione $d(y)$.
+\end{enumerate}
+\punti{12 punti / 30}
+
+\item
+\begin{enumerate}[label=\alph*)]
+\item Su quale cifrario si basa WEP (Wired Equivalent Privacy)?
+\item Come viene generata la keystream di questo cifrario?
+\item La procedura di generazione della keystream è perfetta? Sì o No?
+\item Quali sono i principali svantaggi di WEP? Giustificare in modo esaustivo le vostre risposte.
+\end{enumerate}
+\punti{7 punti / 30}
+
+\item Fornire:
+\begin{enumerate}[label=\alph*)]
+\item la definizione di One Time Pad (OTP);
+\item la definizione di Sicurezza Perfetta di Shannon;
+\item provare che OTP è sicuro;
+\item specificare la condizione sotto la quale la sicurezza perfetta di OTP è garantita (in termini di lunghezza della chiave/plaintext);
+\item cosa sarebbe lo svantaggio principale di OTP.
+\end{enumerate}
+\punti{6 punti / 30}
+
+\item Descrivere in dettaglio l'esperimento di Tux (the Tux experiment) che abbiamo testato/svolto assieme durante un laboratorio di questo corso, spiegando la differenza fra una encryption con AES con la modalità ECB e la modalità CBC. \punti{5 punti / 30}
+\end{enumerate}
+
+\end{document}

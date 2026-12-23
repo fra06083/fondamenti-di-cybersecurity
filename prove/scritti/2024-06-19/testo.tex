@@ -1,0 +1,43 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{19-06-2024}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame (foglio delle domande). I punteggi riportati sono quelli dell'originale.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Alice usa il crittosistema RSA per ricevere messaggi da Bob. Alice sceglie:
+\begin{itemize}[leftmargin=1.5em,itemsep=0pt,topsep=2pt]
+\item $p=13$, $q=17$;
+\item il suo esponente pubblico è $e=7$.
+\end{itemize}
+Alice pubblica il prodotto $N=pq=221$ e l'esponente $e=7$.
+\begin{enumerate}[label=\arabic*)]
+\item Verificare che $e=7$ è un esponente valido per l'algoritmo RSA.
+\item Calcolare $d$, la chiave privata di Alice.
+\end{enumerate}
+Bob vuole inviare ad Alice il testo $P=19$, cifrandolo:
+\begin{enumerate}[label=\arabic*),resume]
+\item Che valore Bob invia ad Alice?
+\item Verificare che Alice riesca a decifrare tale messaggio.
+\end{enumerate}
+\textit{[Scrivere tutti i passaggi per ottenere il risultato per tutte le domande.]}
+\punti{6 punti / 24}
+
+\item Consideriamo il seguente Cifrario Affine: $e(x)=ax+b \bmod 26$, con $a=7$ e $b=4$.
+\begin{enumerate}[label=\arabic*)]
+\item $a=7$ è una scelta valida per il parametro ``$a$''? Giustificare il perché della propria risposta.
+\item $b=2$ è una scelta valida per il parametro $b$? Giustificare il perché della propria risposta.\footnote{Nell'originale il quesito 2 riporta $b=2$, mentre il preambolo dello stesso quesito e la soluzione attesa usano $b=4$. Vedi la soluzione per la discussione del refuso.}
+\item Cifrare con questo cifrario il plaintext ``sicurezza''.
+\item Calcolare la funzione di decifratura $d(y)$.
+\item Decifrare il ciphertext ``gaekg''.
+\item Decifrare il ciphertext ``ahozgrhg''.
+\end{enumerate}
+\punti{6 punti / 24}
+
+\item Descrivere in dettaglio il protocollo di Diffie-Hellman e discutere i suoi aspetti di sicurezza e l'attacco MITM. \punti{4 punti / 24}
+
+\item In cosa consiste una vulnerabilità di SQL injection? Fate anche un esempio pratico di come si sfrutta un SQL injection. Quali modi si possono utilizzare per proteggersi? Cosa potrebbe fare un attaccante sfruttando questa vulnerabilità? \punti{4 punti / 24}
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,14 @@
+# File temporanei di compilazione LaTeX
+build/
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# File di sistema
+.DS_Store
+*~
+*.swp

@@ -1,0 +1,48 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{03-06-2025}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame. Punteggio massimo: 24/24; durata: 1 ora e 40 minuti; superamento con somma del punteggio d'esame e delle esercitazioni $\ge 18$. Nell'originale l'intestazione della pagina 2 riporta per errore la data ``05-02-2025'', ma la prova è quella del 03-06-2025.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Consideriamo il seguente Cifrario Affine: $e(x)=ax+b \bmod 26$, con $a=11$ e $b=4$.
+\begin{enumerate}[label=\arabic*)]
+\item $a=11$ è una scelta valida per il parametro ``$a$''? Giustificare il perché della propria risposta.
+\item $b=4$ è una scelta valida per il parametro ``$b$''? Giustificare il perché della propria risposta.
+\item Quante chiavi sono possibili?
+\item Cifrare con questo cifrario il plaintext ``security''.
+\item Calcolare la funzione di decifratura $d(y)$.
+\item Decifrare il ciphertext ``qropc''.
+\item Decifrare il ciphertext ``wuegw''.
+\end{enumerate}
+\punti{7 punti / 30}
+
+\item Alice usa il crittosistema RSA per ricevere messaggi da Bob. Alice sceglie:
+\begin{itemize}[leftmargin=1.5em,itemsep=0pt,topsep=2pt]
+\item $p=17$, $q=19$;
+\item il suo esponente pubblico è $e=11$.
+\end{itemize}
+Alice pubblica il prodotto $n=pq=323$ e l'esponente $e=11$.
+\begin{enumerate}[label=\alph*)]
+\item Verificare che $e=11$ è un esponente valido per l'algoritmo RSA.
+\item Calcolare $d$, la chiave privata di Alice.
+\end{enumerate}
+Bob vuole inviare ad Alice il testo $P=15$, cifrandolo:
+\begin{enumerate}[label=\alph*),resume]
+\item Che valore Bob invia ad Alice?
+\item Verificare che Alice riesca a decifrare correttamente tale messaggio.
+\end{enumerate}
+\textit{[Scrivere tutti i passaggi per ottenere il risultato per tutte le domande a), b), c) e d).]}
+\punti{8 punti / 30}
+
+\item Descrivere in modo chiaro ed esaustivo i principi di sicurezza AAA e CIA. \punti{4 punti / 30}
+
+\item Descrivere il Denial of Service (DoS) ``Syn Flooding'' di TCP, illustrando il problema in modo chiaro, anche con una figura. \punti{3 punti / 30}
+
+\item Quali sono i problemi di WEP, e come WPA versione 2 ha risolto questi problemi? \punti{4 punti / 30}
+
+\item Descrivere il concetto di Hash chain e Rainbow Table che abbiamo visto nel LAB2, e che si utilizzano per gestire le password. \punti{4 punti / 30}
+\end{enumerate}
+
+\end{document}

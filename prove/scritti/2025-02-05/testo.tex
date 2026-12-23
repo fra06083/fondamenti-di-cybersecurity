@@ -1,0 +1,53 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{05-02-2025}{Testo dell'esame scritto}
+
+\avviso{Trascrizione del testo d'esame. Punteggio massimo: 24/24; durata: 1 ora e 30 minuti; superamento con somma del punteggio d'esame e delle esercitazioni $\ge 18$.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Alice usa il crittosistema RSA per ricevere messaggi da Bob. Alice sceglie:
+\begin{itemize}[leftmargin=1.5em,itemsep=0pt,topsep=2pt]
+\item $p=11$, $q=13$;
+\item il suo esponente pubblico è $e=7$.
+\end{itemize}
+Alice pubblica il prodotto $n=pq=143$ e l'esponente $e=7$.
+\begin{enumerate}[label=\alph*)]
+\item Verificare che $e=7$ è un esponente valido per l'algoritmo RSA.
+\item Calcolare $d$, la chiave privata di Alice.
+\end{enumerate}
+Bob vuole inviare ad Alice il testo $P_1=14$ e il testo $P_2=15$, cifrandoli:
+\begin{enumerate}[label=\alph*),resume]
+\item Che valori Bob invia ad Alice?
+\item Verificare che Alice riesca a decifrare tali messaggi.
+\end{enumerate}
+\textit{[Scrivere tutti i passaggi per ottenere il risultato per tutte le domande a), b), c) e d).]}
+\punti{8 punti / 24}
+
+\item Fornire in modo chiaro e preciso:
+\begin{enumerate}[label=\alph*)]
+\item la definizione di One Time Pad (OTP);
+\item la definizione di Sicurezza Perfetta di Shannon;
+\item provare che OTP è sicuro;
+\item specificare la condizione sotto la quale la sicurezza perfetta è garantita (in termini di lunghezza della chiave/plaintext);
+\item cosa sarebbe lo svantaggio principale di OTP.
+\end{enumerate}
+\punti{6 punti / 24}
+
+\item Descrivere in modo chiaro ed esaustivo:
+\begin{enumerate}[label=\alph*)]
+\item il concetto di anonimizzazione;
+\item il Routing a Cipolla (Onion Routing);
+\item quest'ultimo meccanismo come garantisce l'anonimizzazione del traffico sulla rete (illustrare la risposta con una figura).
+\end{enumerate}
+\punti{5 punti / 24}
+
+\item Unix utilizza un sistema di sicurezza composto da ACL (Access Control List) e Capabilities.
+\begin{enumerate}[label=\alph*)]
+\item Descrivere questi 2 meccanismi (evidenziandone le somiglianze e le differenze).
+\item Quali sono i vantaggi di implementare ACL e Capabilities insieme su un sistema informatico?
+\end{enumerate}
+\punti{5 punti / 24}
+\end{enumerate}
+
+\end{document}
