@@ -1,0 +1,950 @@
+\documentclass[a4paper,11pt]{article}
+\input{../common/preambolo.tex}
+\hypersetup{
+  pdftitle={Fondamenti di Cybersecurity -- Laboratorio},
+  pdfauthor={Appunti e trascrizioni a cura della community}
+}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{2.5cm}
+  {\Huge\bfseries Fondamenti di Cybersecurity\par}
+  \vspace{0.6cm}
+  {\LARGE Laboratorio\par}
+  \vspace{1.2cm}
+  {\large Guida completa ai laboratori del corso\\[0.3cm]
+  Ambienti, teoria, comandi ed esercizi svolti\par}
+  \vfill
+  {\large Università di Bologna --- corso 76110\par}
+  \vspace{0.3cm}
+  {\small Materiale didattico a scopo di studio, basato sulle slide dei laboratori
+  e integrato con le esercitazioni storiche del corso.\par}
+  \vspace{1cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section*{Premessa}
+\addcontentsline{toc}{section}{Premessa}
+
+Questa dispensa raccoglie e organizza \emph{tutto il materiale di laboratorio}
+del corso di Fondamenti di Cybersecurity: configurazione dell'ambiente, Lab~1
+(aritmetica modulare e RSA), Lab~2 (ethical hacking, anonimato, hash e password),
+Lab~3 (OpenSSL, AES, TLS, PGP, esperimento di Tux) e le esercitazioni storiche
+su Wireshark/reti wireless e reverse engineering con Ghidra. I contenuti derivano
+dalle slide dei laboratori su Virtuale, integrate con gli esempi e le correzioni
+disponibili negli anni passati.
+
+\avviso{Tutti gli strumenti di sicurezza descritti vanno usati esclusivamente su
+sistemi propri, su macchine virtuali predisposte per il laboratorio o su sistemi
+per cui si ha un'autorizzazione esplicita. Non tentare mai attacchi su reti o
+sistemi altrui.}
+
+\section{Configurazione dell'ambiente di laboratorio}
+
+\subsection{VirtualBox e macchina virtuale Kali}
+
+Per i laboratori si utilizza una macchina virtuale Kali Linux dentro VirtualBox.
+La procedura vista a lezione è la seguente:
+\begin{enumerate}[leftmargin=1.4em]
+  \item scaricare e installare VirtualBox con l'Extension Pack;
+  \item scaricare l'immagine preconfigurata di Kali Linux per VirtualBox e
+        importarla;
+  \item in VirtualBox aprire \emph{Strumenti $\to$ Rete}, creare una rete NAT
+        chiamata \texttt{NatNetwork}, configurarla con indirizzo
+        \texttt{10.0.2.0/24} e DHCP abilitato;
+  \item selezionare la VM, aprire \emph{Impostazioni $\to$ Rete}, scegliere
+        ``Rete con NAT'' e collegarla a \texttt{NatNetwork};
+  \item in \emph{Avanzate} impostare la \emph{mode promiscua} su
+        ``Permetti tutto'' (serve per sniffing e analisi del traffico);
+  \item avviare la VM. Credenziali di default: utente \texttt{kali}, password
+        \texttt{kali};
+  \item impostare il fuso orario e la tastiera italiana:
+\end{enumerate}
+
+\begin{lstlisting}[language=bash]
+timedatectl set-timezone Europe/Rome
+\end{lstlisting}
+
+Per la tastiera: \emph{Settings $\to$ Keyboard $\to$ Layout}, disabilitare
+\emph{Use system defaults}, aggiungere \emph{Italian}, rimuovere
+\emph{English} e riavviare la VM.
+
+\subsection{Tor e risoluzione dei problemi di rete}
+
+Per installare Tor e il browser:
+\begin{lstlisting}[language=bash]
+sudo apt update
+sudo apt install -y tor torbrowser-launcher
+torbrowser-launcher
+\end{lstlisting}
+
+Se la VM non naviga in Internet, il problema è spesso la configurazione DNS di
+VirtualBox~7. Si può impostare temporaneamente un resolver:
+\begin{lstlisting}[language=bash]
+sudo -i
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+exit
+\end{lstlisting}
+In rete \texttt{ALMAWIFI} usare invece il DNS dell'Ateneo:
+\texttt{nameserver 137.204.25.71}.
+
+\section{Lab 1 --- Aritmetica modulare, inversi e RSA}
+
+\begin{avviso}
+Argomenti: algoritmo di Euclide ed Euclide esteso, inverso moltiplicativo,
+esponenziazione modulare con square-and-multiply, crittosistema RSA.
+\end{avviso}
+
+\subsection{Algoritmo di Euclide}
+
+Per $a\ge b\ge 0$ vale
+\[
+  \gcd(a,b)=\gcd(b,a\bmod b),
+\]
+con caso base $\gcd(a,0)=a$. Le divisioni successive terminano quando il resto
+è zero; l'ultimo divisore non nullo è il massimo comun divisore.
+
+\paragraph{Esempio: $\gcd(1759,550)$.}
+\[
+\begin{aligned}
+1759 &= 3\cdot 550 + 109,\\
+550  &= 5\cdot 109 + 5,\\
+109  &= 21\cdot 5 + 4,\\
+5    &= 1\cdot 4 + 1,\\
+4    &= 4\cdot 1 + 0.
+\end{aligned}
+\]
+Quindi $\gcd(1759,550)=1$.
+
+\paragraph{Esempio: $\gcd(57,93)=\gcd(93,57)$.}
+\[
+\begin{aligned}
+93 &= 1\cdot 57 + 36,\\
+57 &= 1\cdot 36 + 21,\\
+36 &= 1\cdot 21 + 15,\\
+21 &= 1\cdot 15 + 6,\\
+15 &= 2\cdot 6 + 3,\\
+6  &= 2\cdot 3 + 0.
+\end{aligned}
+\]
+Dunque $\gcd(57,93)=3$.
+
+\subsection{Algoritmo di Euclide esteso}
+
+L'algoritmo di Euclide esteso, oltre al $\gcd$, trova coefficienti interi $s,t$
+tali che
+\[
+  a s + b t = \gcd(a,b).
+\]
+Si possono seguire le due sequenze
+\[
+  r_i=r_{i-2}-q_i r_{i-1},\qquad
+  x_i=x_{i-2}-q_i x_{i-1},\qquad
+  y_i=y_{i-2}-q_i y_{i-1},
+\]
+inizializzando $(r_{-1},r_0)=(a,b)$ e $(x_{-1},x_0)=(1,0)$,
+$(y_{-1},y_0)=(0,1)$. Alla fine $r_i=\gcd(a,b)=a x_i+b y_i$.
+
+\paragraph{Risultati per gli esempi del Lab 1.}
+\[
+  \gcd(1759,550)=1=1759\cdot(-111)+550\cdot 355,
+\]
+\[
+  \gcd(57,93)=3=57\cdot(-13)+93\cdot 8.
+\]
+Verifica: $1759\cdot(-111)+550\cdot 355=-195249+195250=1$;
+$57\cdot(-13)+93\cdot 8=-741+744=3$.
+
+\subsection{Inverso moltiplicativo modulo $m$}
+
+Un elemento $a\in\Z_m$ è invertibile se e solo se $\gcd(a,m)=1$. In tal caso
+l'inverso $a^{-1}\bmod m$ è l'unico $x\in\{0,\dots,m-1\}$ con
+$ax\equiv 1\pmod m$. Dall'identità di Bézout
+\[
+  as+mt=1
+\]
+segue $a^{-1}\equiv s\pmod m$.
+
+\paragraph{Esercizi del Lab 1.}
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+Modulo & Calcolo & Inverso \\
+\midrule
+$17^{-1}\bmod 101$ & $17\cdot 6=102\equiv 1$ & $6$ \\
+$357^{-1}\bmod 1234$ & $357\cdot 1075=1234\cdot 311+1$ & $1075$ \\
+$3125^{-1}\bmod 9987$ & $3125\cdot 1844=9987\cdot 577+1$ & $1844$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+I valori si ottengono con Euclide esteso e riducendo il coefficiente di $a$
+modulo $m$.
+
+\subsection{Square and multiply}
+
+Per calcolare $x^c\bmod n$ senza elevare a potenze enormi si scrive
+$c=(c_{l-1}\dots c_0)_2$ in binario e si scorrono i bit da sinistra a destra:
+si eleva al quadrato il risultato corrente e, se il bit è $1$, si moltiplica
+per $x$. In pseudocodice:
+\begin{lstlisting}
+Square_and_Multiply(x, c, n):
+    z = 1
+    for i from l-1 down to 0:
+        z = z*z mod n
+        if c_i == 1:
+            z = z*x mod n
+    return z
+\end{lstlisting}
+Esempio: $11^7\bmod 13$ con $7=(111)_2$:
+\[
+  11 \xrightarrow{\text{quadrato}\cdot 11} 11^3\equiv 4 \pmod{13}
+  \xrightarrow{\text{quadrato}\cdot 11} 4^2\cdot 11=176\equiv 7 \pmod{13}
+  \xrightarrow{\text{quadrato}\cdot 11} 7^2\cdot 11=539\equiv 6 \pmod{13}.
+\]
+Più in dettaglio, i valori intermedi del ciclo sono $11$, $4$, $6$ e
+$11^7=19\,487\,171$ diviso per $13$ dà resto $6$.
+
+\subsection{Il crittosistema RSA}
+
+\paragraph{Generazione delle chiavi.} Bob sceglie due primi grandi $p,q$, calcola
+\[
+  n=pq,\qquad \varphi(n)=(p-1)(q-1).
+\]
+Sceglie un intero $e$ con $1<e<\varphi(n)$ e $\gcd(e,\varphi(n))=1$, poi calcola
+\[
+  d\equiv e^{-1}\pmod{\varphi(n)},\qquad ed\equiv 1\pmod{\varphi(n)}.
+\]
+La chiave pubblica è $(n,e)$, la chiave privata è $(n,d)$ (oppure $d$).
+
+\paragraph{Cifratura e decifratura.} Per un messaggio $P\in\{0,\dots,n-1\}$:
+\[
+  C=P^e\bmod n,\qquad P'=C^d\bmod n.
+\]
+Correttezza: poiché $ed=1+k\varphi(n)$,
+\[
+  C^d=P^{ed}=P^{1+k\varphi(n)}=P\,(P^{\varphi(n)})^k\equiv P\pmod n
+\]
+per il teorema di Eulero quando $\gcd(P,n)=1$; il risultato vale per ogni
+messaggio grazie al teorema cinese dei resti.
+
+\paragraph{Primo esempio del Lab 1.} $p=101$, $q=113$, $n=11413$,
+$\varphi(n)=100\cdot 112=11200=2^6\cdot 5^2\cdot 7$. Un esponente $e$ è
+valido se non è divisibile per $2,5,7$. Con $e=3533$:
+\[
+  \gcd(11200,3533)=1,\qquad d=3533^{-1}\bmod 11200=6597
+\]
+(infatti $3533\cdot 6597=11200\cdot 2081+1$). Per il plaintext $P=9726$:
+\[
+  C=9726^{3533}\bmod 11413 = 5761,
+\]
+e la decifratura restituisce
+\[
+  5761^{6597}\bmod 11413=9726=P.
+\]
+
+\paragraph{Esempio piccolo (RSA come permutazione).} $p=5$, $q=11$,
+$n=55$, $\varphi(n)=40$, $e=3$ valido perché $\gcd(3,40)=1$,
+$d=27$ perché $3\cdot 27=81\equiv 1\pmod{40}$. Chiave pubblica $(3,55)$,
+chiave privata $27$. Per $P=13$:
+\[
+  C=13^3\bmod 55=2197\bmod 55=52,
+\]
+\[
+  52^{27}\bmod 55=13.
+\]
+
+\paragraph{Firma digitale RSA (esempio piccolo).} Con le stesse chiavi
+$(n,e)=(55,3)$ e $d=27$, Bob firma il documento $m=19$ calcolando
+\[
+  s=m^d\bmod n=19^{27}\bmod 55=24.
+\]
+Cathy verifica con la chiave pubblica di Bob:
+\[
+  s^e\bmod n=24^3\bmod 55=19=m.
+\]
+Se il valore ottenuto coincide con il messaggio, la firma è valida (in pratica
+si firma l'hash del documento, non il documento intero).
+
+\subsection*{Esercizi del Lab 1 --- riepilogo}
+\begin{enumerate}[leftmargin=1.4em]
+  \item $\gcd(1759,550)=1$, con $1759(-111)+550(355)=1$.
+  \item $\gcd(57,93)=3$, con $57(-13)+93(8)=3$.
+  \item $17^{-1}\bmod101=6$; $357^{-1}\bmod1234=1075$;
+        $3125^{-1}\bmod9987=1844$.
+  \item Per $p=101,q=113,e=3533$: $d=6597$, $9726^{3533}\bmod11413=5761$,
+        $5761^{6597}\bmod11413=9726$.
+  \item Esempio piccolo: $n=55$, $e=3$, $d=27$, $P=13$, $C=52$.
+  \item Firma: $m=19$, $s=24$, verifica $24^3\bmod55=19$.
+\end{enumerate}
+
+\section{Lab 2 --- Ethical hacking, hash e password}
+
+\begin{avviso}
+Argomenti: hacker white/black hat, bug bounty, VAPT, Tor e onion routing,
+hash crittografici, attacchi alle password, hash chain, rainbow table, salt,
+hashcat, OverTheWire Bandit.
+\end{avviso}
+
+\subsection{Ethical hacking e VAPT}
+
+Un \emph{hacker} è una persona con competenze informatiche che usa conoscenze
+tecniche per raggiungere un obiettivo in un sistema con mezzi non standard.
+Si distingue tra:
+\begin{itemize}[leftmargin=1.3em]
+  \item \textbf{black hat}: agisce senza autorizzazione e con intenti malevoli;
+  \item \textbf{white hat} (ethical hacker): aiuta aziende e sviluppatori a
+        individuare e correggere vulnerabilità, ad esempio tramite programmi di
+        \emph{bug bounty} o contratti di sicurezza.
+\end{itemize}
+Il \textbf{VAPT} (Vulnerability Assessment and Penetration Testing) combina:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \emph{Vulnerability Assessment}: identificazione, quantificazione e
+        classificazione delle vulnerabilità con strumenti automatici e analisi
+        manuale;
+  \item \emph{Penetration Testing}: sfruttamento attivo delle vulnerabilità per
+        simulare un attacco reale e valutare l'efficacia delle difese.
+\end{enumerate}
+Le fasi tipiche sono: definizione di scope e piano, raccolta informazioni,
+analisi delle vulnerabilità, sfruttamento, report.
+
+\subsection{Tor e onion routing}
+
+Tor (The Onion Router) permette di navigare e comunicare in modo anonimo
+instradando il traffico attraverso una serie di nodi (entry, middle, exit).
+Il messaggio viene incapsulato in più strati di cifratura; ogni nodo rimuove
+uno strato e conosce soltanto il nodo precedente e quello successivo, non
+l'origine e la destinazione finali. I \emph{Tor hidden services} (\texttt{.onion})
+forniscono anonimato bidirezionale: il server non conosce l'IP del client e il
+client non conosce l'IP del server.
+
+Tor non garantisce anonimato perfetto: è possibile correlare traffico, gli
+exit node possono vedere il traffico non cifrato, e se l'utente effettua login
+o inserisce dati personali può essere identificato. Esistono anche tecniche di
+attacco/analisi del traffico e problemi di sicurezza applicativa.
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.4cm, every node/.style={font=\small}]
+  \node[draw,rounded corners,fill=blue!8] (alice) {Alice};
+  \node[draw,circle,fill=orange!20,right=of alice] (entry) {Entry};
+  \node[draw,circle,fill=orange!20,right=of entry] (middle) {Middle};
+  \node[draw,circle,fill=orange!20,right=of middle] (exit) {Exit};
+  \node[draw,rounded corners,fill=green!10,right=of exit] (dest) {Destinazione};
+  \draw[-{Latex[length=2mm]}] (alice) -- node[above]{\scriptsize strati} (entry);
+  \draw[-{Latex[length=2mm]}] (entry) -- node[above]{\scriptsize 2 strati} (middle);
+  \draw[-{Latex[length=2mm]}] (middle) -- node[above]{\scriptsize 1 strato} (exit);
+  \draw[-{Latex[length=2mm]}] (exit) -- node[above]{\scriptsize chiaro} (dest);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Hash crittografici}
+
+Una funzione di hash crittografica $H:\{0,1\}^*\to\{0,1\}^n$ trasforma un
+messaggio di lunghezza arbitraria in un'impronta di lunghezza fissa. Proprietà
+desiderabili:
+\begin{itemize}[leftmargin=1.3em]
+  \item veloce da calcolare;
+  \item output breve e di dimensione fissa;
+  \item effetto valanga: piccole modifiche dell'input cambiano radicalmente
+        l'output;
+  \item resistenza alla preimmagine (one-way / irreversibilità);
+  \item resistenza alla seconda preimmagine e alle collisioni.
+\end{itemize}
+Usi tipici: integrità dei file, memorizzazione delle password, firme digitali,
+MAC e catene di hash. Esempi: MD5 (128 bit, insicuro per collisioni), SHA-1
+(160 bit, insicuro per collisioni), famiglia SHA-2 (224, 256, 384, 512 bit) e
+SHA-3.
+
+Comandi GNU coreutils:
+\begin{lstlisting}[language=bash]
+md5sum file.txt
+sha1sum file.txt
+sha256sum file.txt
+echo "<hash>  file.txt" | md5sum -c
+echo -n "hola" | md5sum
+# 4d186321c1a7f0f354b297e8914ab240
+\end{lstlisting}
+Attenzione: in \texttt{md5sum -c} servono due spazi tra hash e nome del file.
+
+\subsection{Attacchi alle password}
+
+Le password non dovrebbero mai essere salvate in chiaro: si memorizza
+$H(\text{password})$. Poiché l'hash è deterministico, un attaccante che ottiene
+gli hash può provare a risalire alla password. Tecniche principali:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{attacchi precomputati}: si calcolano in anticipo hash di
+        password probabili e si conserva una struttura per la ricerca
+        (time-memory tradeoff);
+  \item \textbf{brute-force}: si provano tutte le combinazioni possibili;
+  \item \textbf{dictionary attack}: si provano parole di un dizionario
+        (es.\ \texttt{rockyou.txt}) o varianti.
+\end{enumerate}
+
+\subsubsection{Hash chain}
+
+Una hash chain riduce lo spazio occupato dalle tabelle precomputate. Si usano:
+\begin{itemize}[leftmargin=1.3em]
+  \item una funzione di hash $H:\mathcal{P}\to\mathcal{H}$;
+  \item una funzione di riduzione $R:\mathcal{H}\to\mathcal{P}$, che riporta
+        l'hash a una password candidata (es.\ primi 8 caratteri dell'output).
+\end{itemize}
+Da una password iniziale $p'$ si applica alternativamente
+\[
+  p'\xrightarrow{H} h'\xrightarrow{R} p''\xrightarrow{H} h''\xrightarrow{R}\cdots\xrightarrow{H} h^{(k)}\xrightarrow{R} p^*
+\]
+per $k$ iterazioni. Si memorizzano solo l'inizio $p'$ e la fine $p^*$ di ogni
+catena. Per cercare un hash $h$ si applicano $H$ e $R$ fino a trovare una fine
+di catena nella tabella, poi si ricostruisce la catena dall'inizio per
+individuare la password che genera $h$.
+
+\textbf{Problema principale:} le catene sono soggette a collisioni
+($H(p')=H(p'')$ oppure, più spesso, $R(h')=R(h'')$), che causano fusione o
+sovrapposizione di catene. Conseguenze: spazio sprecato perché più catene
+coprono lo stesso insieme di password e \emph{falsi positivi}, perché una
+catena con la stessa fine può non contenere la password cercata.
+
+\subsubsection{Rainbow table}
+
+Le rainbow table riducono la probabilità di collisione usando una famiglia di
+funzioni di riduzione diverse a ogni posizione:
+\[
+  \{R_1,R_2,\dots,R_k\},
+\]
+quindi
+\[
+  p'\xrightarrow{H} h_1\xrightarrow{R_1} p_1\xrightarrow{H} h_2\xrightarrow{R_2}
+  \cdots\xrightarrow{H} h_k\xrightarrow{R_k} p^*.
+\]
+Una collisione può verificarsi solo tra catene che si incontrano nella stessa
+posizione (stessa $R_i$). Si paga un costo maggiore in generazione/ricerca, ma
+si riducono collisioni e falsi positivi.
+
+\subsubsection{Salt}
+
+Il \textbf{salt} è un valore casuale aggiunto a ogni password prima
+dell'hash:
+\[
+  h=H(\text{salt}\parallel \text{password}).
+\]
+Il salt è memorizzato in chiaro insieme all'hash. Poiché è diverso per ogni
+utente, due utenti con la stessa password hanno hash diversi e le tabelle
+precomputate/rainbow table valgono solo per quel salt: diventano inefficaci le
+tabelle universali. Il salt non impedisce però un attacco di dizionario o
+brute-force mirato sul singolo utente (l'attaccante conosce il salt), ma lo
+rende più costoso e impedisce il riutilizzo di precomputazioni condivise.
+
+Esempio di database con salt:
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+ID & Password (hash) & Salt \\
+\midrule
+1 & \texttt{6e6bc4e4...} & \texttt{7b6b1c10...} \\
+2 & \texttt{7a36be31...} & \texttt{41942cad...} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Hashcat}
+
+Hashcat è uno strumento di recupero password offline accelerato con GPU.
+Sintassi generale:
+\begin{lstlisting}[language=bash]
+hashcat -m <mode> -a <attack> <hash> [wordlist] [opzioni]
+\end{lstlisting}
+Parametri importanti:
+\begin{itemize}[leftmargin=1.3em]
+  \item \texttt{-m}: algoritmo dell'hash, ad esempio \texttt{0}=MD5,
+        \texttt{10}=md5(\$pass.\$salt), \texttt{100}=SHA1,
+        \texttt{1400}=SHA256, \texttt{1410}=sha256(\$pass.\$salt),
+        \texttt{1700}=SHA512, \texttt{22000}=WPA-PBKDF2/PMKID+EAPOL;
+  \item \texttt{-a}: modalità di attacco: \texttt{0}=dizionario,
+        \texttt{1}=combinator, \texttt{3}=brute-force/mask,
+        \texttt{6}=hybrid wordlist+mask, \texttt{7}=mask+wordlist;
+  \item \texttt{--show}: mostra gli hash già crackati nel \emph{potfile};
+        \texttt{--left}: mostra quelli ancora da crackare;
+  \item \texttt{--potfile-path}: specifica il file pot.
+\end{itemize}
+Gli hash risolti vengono salvati in
+\texttt{\textasciitilde/.local/share/hashcat/hashcat.potfile}.
+Per identificare un hash si puede usare \texttt{hashid}, anche se non è sempre
+univoco.
+
+\paragraph{Dizionario e salt.} Estrarre la wordlist di Kali e provare:
+\begin{lstlisting}[language=bash]
+sudo gunzip /usr/share/wordlists/rockyou.txt.gz
+hashcat -a 0 -m 0 "4d186321c1a7f0f354b297e8914ab240" \
+  /usr/share/wordlists/rockyou.txt          # -> hola
+hashcat -a 0 -m 10 "ccee5504c9d889922b101124e9e43b71:1234" \
+  /usr/share/wordlists/rockyou.txt          # -> hola (salt 1234)
+\end{lstlisting}
+
+\paragraph{Mask.} Una maschera limita la ricerca a un pattern noto, ad esempio
+\begin{lstlisting}[language=bash]
+hashcat -a 3 -m 0 hash.txt ?u?l?l?l?l?l?l?d?d?d?d
+\end{lstlisting}
+dove \texttt{?l}=minuscole, \texttt{?u}=maiuscole, \texttt{?d}=cifre,
+\texttt{?s}=simboli, \texttt{?a}=tutti i caratteri stampabili. Con \texttt{-1}
+si può definire un charset personalizzato.
+
+\paragraph{Rules.} Le regole trasformano le parole del dizionario (maiuscole,
+aggiunta di cifre/simboli, sostituzioni). Ad esempio la regola \texttt{\$x}
+aggiunge il carattere \texttt{x} in coda:
+\begin{lstlisting}[language=bash]
+# Hola123! non e' in rockyou, ma deriva da "hola" con regole
+hashcat -a 0 -m 0 -r /usr/share/hashcat/rules/T0XlCv2.rule \
+  "401518eee35b49f00bc0a3ab74c4915e" /usr/share/wordlists/rockyou.txt
+\end{lstlisting}
+Altri ruleset utili sono in \texttt{/usr/share/hashcat/rules/}, ad esempio
+\texttt{InsidePro-PasswordsPro.rule}. Regole personalizzate possono essere
+scritte in un file.
+
+\paragraph{Rainbowcrack (Lab 2 storico).} Esempio di generazione e uso di una
+rainbow table MD5:
+\begin{lstlisting}[language=bash]
+sudo apt install rainbowcrack
+sudo rtgen md5 loweralpha 1 7 0 1000 100000 0
+sudo rtsort /usr/share/rainbowcrack
+rcrack /usr/share/rainbowcrack -h 6e6bc4e49dd477ebc98ef4046c067b5f
+# -> ciao
+\end{lstlisting}
+
+\subsection{OverTheWire: Bandit 0--10}
+
+Collegamento:
+\begin{lstlisting}[language=bash]
+ssh bandit0@bandit.labs.overthewire.org -p 2220
+\end{lstlisting}
+Comandi principali per i livelli 0--10 (dalle soluzioni storiche del Lab):
+\begin{center}
+\small
+\begin{tabular}{cl}
+\toprule
+Livello & Comando / idea \\
+\midrule
+0$\to$1 & \texttt{cat readme} \\
+1$\to$2 & \texttt{cat ./-} \\
+2$\to$3 & \texttt{cat "spaces in this filename"} \\
+3$\to$4 & \texttt{ls -a inhere/; cat inhere/.hidden} \\
+4$\to$5 & \texttt{file ./*; cat ./-file07} \\
+5$\to$6 & \texttt{find . -size 1033c ! -executable -exec file {} \textbackslash;} \\
+6$\to$7 & \texttt{find / -user bandit7 -group bandit6 -size 33c 2>/dev/null} \\
+7$\to$8 & \texttt{grep millionth data.txt} \\
+8$\to$9 & \texttt{sort data.txt | uniq -c | sort -rn | head} \\
+9$\to$10 & \texttt{strings data.txt | grep ===} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Il metodo generale è leggere i permessi, usare \texttt{ls -la}, \texttt{find},
+\texttt{file}, \texttt{grep}, \texttt{strings}, \texttt{sort}/\texttt{uniq} e
+consultare il manuale con \texttt{man}.
+
+\subsection*{Esercizi e comandi del Lab 2 --- riepilogo}
+\begin{itemize}[leftmargin=1.3em]
+  \item \texttt{echo -n "hola" | md5sum} $\to$
+        \texttt{4d186321c1a7f0f354b297e8914ab240}.
+  \item Salt \texttt{1234}: hash MD5
+        \texttt{ccee5504c9d889922b101124e9e43b71}, sintassi
+        \texttt{hash:salt}, modalità \texttt{-m 10}.
+  \item \texttt{Hola123!}: hash
+        \texttt{401518eee35b49f00bc0a3ab74c4915e}, ottenuto da \texttt{hola}
+        con regole.
+  \item Rainbow table: \texttt{rtgen}, \texttt{rtsort}, \texttt{rcrack};
+        esempio verificato: hash
+        \texttt{6e6bc4e49dd477ebc98ef4046c067b5f} $\to$ \texttt{ciao}.
+  \item Esercizi storici con hashcat: \texttt{ILOVEME8320} e
+        \texttt{soccer23!} tramite regole \texttt{InsidePro-PasswordsPro.rule};
+        hash SHA-256 con salt \texttt{dd1b1n5} $\to$ \texttt{querty} (refuso
+        presente nella soluzione storica).
+  \item OverTheWire Bandit: livelli 0--10 con i comandi in tabella.
+\end{itemize}
+
+\section{Lab 3 --- Crittografia applicata: OpenSSL, TLS e PGP}
+
+\begin{avviso}
+Argomenti: AES, modalità di operazione, OpenSSL da riga di comando, derivazione
+della chiave da password (PBKDF), esperimento di Tux, certificati TLS,
+Pretty Good Privacy (PGP/GPG) e decifratura dei file di laboratorio.
+\end{avviso}
+
+\subsection{AES e modalità di operazione}
+
+AES (Advanced Encryption Standard) è un cifrario a blocchi simmetrico:
+\begin{itemize}[leftmargin=1.3em]
+  \item dimensione del blocco: 128 bit (16 byte);
+  \item lunghezza della chiave: 128, 192 o 256 bit;
+  \item elevata velocità, basso consumo di RAM, adatto anche a dispositivi
+        embedded (esistono varianti lightweight).
+\end{itemize}
+Le modalità di operazione principali per la confidenzialità sono:
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Modalità & Caratteristica principale \\
+\midrule
+ECB & blocchi indipendenti; stesso blocco $\to$ stesso crittogramma \\
+CBC & XOR con IV e con il blocco cifrato precedente; catena \\
+CFB & retroazione del testo cifrato; può funzionare da stream cipher \\
+OFB & retroazione dell'output; può funzionare da stream cipher \\
+CTR & usa un contatore/nonce; può funzionare da stream cipher \\
+\bottomrule
+\end{tabular}
+\end{center}
+ECB e CBC richiedono padding del plaintext (la lunghezza del crittogramma è
+multipla di 16 byte); ECB è deterministico e rivela i pattern, CBC con IV
+casuale nasconde le ripetizioni.
+
+\subsection{OpenSSL da riga di comando}
+
+OpenSSL è una libreria e uno strumento CLI che implementa primitive
+crittografiche, hash, gestione di certificati e protocolli SSL/TLS (nonché
+utility per primi, PRNG, ecc.). Esempio base con AES-256 in ECB:
+\begin{lstlisting}[language=bash]
+# cifratura
+openssl aes-256-ecb -e -in plain.txt -out cipher.txt
+
+# decifratura
+openssl aes-256-ecb -d -in cipher.txt -out plain.txt
+\end{lstlisting}
+Sintassi simile per CBC:
+\begin{lstlisting}[language=bash]
+openssl aes-256-cbc -e -in plain.txt -out cipher.txt
+openssl aes-256-cbc -d -in cipher.txt -out plain.txt
+\end{lstlisting}
+
+\paragraph{Password e derivazione della chiave.} AES richiede una chiave di
+128/192/256 bit, non una password umana. OpenSSL deriva la chiave dalla
+passphrase con una PBKDF. Di default usa uno schema semplice:
+\[
+  \text{key}=\mathrm{SHA256}(\text{passphrase}) \quad\text{senza salt},
+\]
+oppure
+\[
+  \text{key}=\mathrm{SHA256}(\text{passphrase}\parallel\text{salt})
+  \quad\text{con salt}.
+\]
+È preferibile usare PBKDF2 o un numero elevato di iterazioni:
+\begin{lstlisting}[language=bash]
+openssl aes-256-cbc -pbkdf2 -iter 100000 -e -in plain.txt -out cipher.txt
+\end{lstlisting}
+Opzioni utili:
+\begin{itemize}[leftmargin=1.3em]
+  \item \texttt{-p}: stampa chiave, salt e IV derivati (utile per debug);
+  \item \texttt{-nosalt}: disabilita il salt (non raccomandato in produzione);
+  \item \texttt{-iv <hex>}: specifica l'IV in CBC/CFB/OFB;
+  \item \texttt{-pass pass:<valore>} oppure \texttt{-pass file:<file>} per
+        fornire la password senza prompt interattivo.
+\end{itemize}
+
+\paragraph{Dimensione dei file e visualizzazione.} Il crittogramma può essere più
+grande del plaintext perché:
+\begin{enumerate}[leftmargin=1.4em]
+  \item l'header contiene il salt (8 byte) se non si usa \texttt{-nosalt};
+  \item in ECB/CBC il plaintext viene riempito (padding) fino a un multiplo del
+        blocco di 16 byte.
+\end{enumerate}
+Un file cifrato è binario: non si visualizza bene con un editor di testo. Si
+usano \texttt{xxd} o \texttt{hexdump}:
+\begin{lstlisting}[language=bash]
+xxd file.bin | head
+hexdump -C file.bin | head
+file file.bin
+\end{lstlisting}
+Con OpenSSL, i file cifrati da password iniziano spesso con l'header ASCII
+\texttt{Salted\_\_} (visibile con \texttt{xxd}), seguito da salt e dati.
+
+\subsection{L'esperimento di Tux (ECB vs CBC)}
+
+L'esperimento mostra visivamente la debolezza di ECB. Si parte da un'immagine
+bitmap in formato PPM (\texttt{tux.ppm}). Un file PPM ha un'intestazione di
+testo (prime 3 righe) seguita dai dati dei pixel. Passi:
+\begin{lstlisting}[language=bash]
+# 1. separare intestazione e corpo
+head -n 3 tux.ppm > tux.header
+tail -n +4 tux.ppm > tux.body
+
+# 2. cifrare il corpo in ECB
+openssl aes-256-ecb -e -in tux.body -out tux.body.ecb
+
+# 3. ricomporre l'immagine cifrata
+cat tux.header tux.body.ecb > tux.ecb.ppm
+\end{lstlisting}
+Aprendo \texttt{tux.ecb.ppm} si riconosce ancora il pinguino Tux: ECB cifra
+ogni blocco in modo indipendente e deterministico, quindi blocchi di pixel
+uguali (ad esempio le zone di colore uniforme) producono blocchi cifrati
+uguali. Non c'è diffusione e i pattern del plaintext restano visibili.
+
+Per CBC si deve fornire un IV (ad esempio generato casualmente):
+\begin{lstlisting}[language=bash]
+IV=$(openssl rand -hex 16)
+openssl aes-256-cbc -e -iv "$IV" -in tux.body -out tux.body.cbc
+cat tux.header tux.body.cbc > tux.cbc.ppm
+\end{lstlisting}
+In CBC il primo blocco è XORato con l'IV prima della cifratura e ogni blocco
+successivo è XORato con il crittogramma del blocco precedente. In questo modo
+blocchi uguali producono crittogrammi diversi e l'immagine cifrata appare
+rumorosa: i pattern sono nascosti. (In pratica CBC usa anche un padding finale;
+per l'esperimento didattico si accetta che l'immagine risulti leggermente
+diversa/estesa.)
+
+\subsection{TLS/SSL e certificati}
+
+SSL (Secure Sockets Layer, oggi sostituito da TLS) è un protocollo di sicurezza
+a livello di trasporto/applicazione che garantisce confidenzialità, integrità e
+autenticazione su TCP/IP. È composto principalmente da:
+\begin{itemize}[leftmargin=1.3em]
+  \item \textbf{Handshake protocol}: negozia versione, cipher suite, scambia
+        parametri/chiavi e autentica il server (e opzionalmente il client) con
+        certificati;
+  \item \textbf{Record protocol}: incapsula e protegge i dati applicativi con
+        cifratura simmetrica e MAC/autenticazione.
+\end{itemize}
+I certificati X.509 sono emessi da Certificate Authority (CA) e legano una
+chiave pubblica a un'identità. Let's Encrypt è una CA gratuita e automatica
+che emette certificati per HTTPS.
+
+Comandi OpenSSL per esaminare un sito:
+\begin{lstlisting}[language=bash]
+# certificato del server in formato leggibile
+openssl s_client -connect www.unibo.it:443 2>/dev/null | \
+  openssl x509 -noout -text
+
+# dettagli della connessione TLS
+openssl s_client -connect www.unibo.it:443 2>/dev/null
+
+# forzare/verificare una versione TLS
+openssl s_client -connect www.unibo.it:443 -servername www.unibo.it -tls1_2
+\end{lstlisting}
+Con \texttt{-tls1}, \texttt{-tls1\_1}, \texttt{-tls1\_2},
+\texttt{-tls1\_3} si può verificare quali versioni supporta il server. In
+alternativa si usa Qualys SSL Labs (\url{https://www.ssllabs.com/ssltest/}).
+
+\paragraph{Esercizio 1: certificati.} Trovare un sito che usa Let's Encrypt e
+uno che non lo usa; controllare le versioni TLS supportate e analizzare un sito
+a scelta con SSL Labs. Un sito con Let's Encrypt mostra nelle catena un
+certificato emesso da \emph{Let's Encrypt} (es.\ R3/R10/E5/E6); siti di grandi
+aziende o università possono usare CA commerciali o CA istituzionali. SSL Labs
+riporta grado, versioni obsolete, cipher suite e problemi di configurazione.
+
+\subsection{PGP/OpenPGP e GPG}
+
+PGP (Pretty Good Privacy), creato da Phil Zimmermann, è un sistema di
+crittografia ibrida per proteggere file ed email, firmare documenti e gestire
+certificati. Lo standard aperto è OpenPGP (RFC 2440/4880); GNU Privacy Guard
+(GPG) è l'implementazione libera.
+
+\paragraph{Come funziona PGP.} Per cifrare un messaggio si genera una chiave di
+sessione simmetrica casuale, si cifra il messaggio con essa (es.\ AES) e si
+cifra la chiave di sessione con la chiave pubblica del destinatario (es.\ RSA o
+ElGamal). Il destinatario usa la propria chiave privata per recuperare la
+chiave di sessione e poi decifra il messaggio. Per firmare si calcola l'hash del
+documento e si firma l'hash con la chiave privata; il verificatore usa la chiave
+pubblica del firmatario.
+
+\paragraph{Keyring e fiducia.} PGP conserva le chiavi in due keyring: pubblico
+e privato. La chiave privata è protetta da una passphrase. Non esiste una CA
+centrale obbligatoria: la fiducia è gestita tramite una rete di trust
+(web of trust), in cui gli utenti firmano le chiavi altrui. I certificati PGP
+sono diversi dai certificati X.509 usati in TLS.
+
+Comandi GPG essenziali:
+\begin{lstlisting}[language=bash]
+gpg --gen-key                         # generare una coppia di chiavi
+gpg --list-keys                       # chiavi pubbliche
+gpg --list-secret-keys                # chiavi private
+gpg --export -a "Nome" > pub.asc      # esportare chiave pubblica
+gpg --import pub.asc                  # importare chiave pubblica
+gpg --encrypt --recipient "Nome" file.txt
+gpg --decrypt file.txt.gpg
+gpg --sign file.txt
+gpg --verify file.txt.sig
+\end{lstlisting}
+
+\subsection{Esercizio 2: decifrare i tre file}
+
+Su Virtuale sono forniti tre file cifrati e gli hash delle password
+(\texttt{Exercises.txt}). Procedura consigliata:
+\begin{enumerate}[leftmargin=1.4em]
+  \item scaricare i file e controllare il tipo con \texttt{file} e l'header con
+        \texttt{xxd}: il prefisso \texttt{Salted\_\_} indica cifratura OpenSSL
+        con password; il nome del file suggerisce la modalità
+        (\texttt{aes-256-ecb}, \texttt{aes-256-cbc});
+  \item identificare gli hash con \texttt{hashid} (es.\ SHA-1, MD5, SHA-256);
+  \item per ogni hash, provare \texttt{hashcat} con dizionario
+        \texttt{rockyou.txt}, eventualmente con regole; per gli hash con salt
+        usare la sintassi \texttt{hash:salt} e la modalità corretta;
+  \item decifrare i file con OpenSSL:
+\end{enumerate}
+\begin{lstlisting}[language=bash]
+# file ECB
+openssl aes-256-ecb -d -in file1.aes-256-ecb.txt -out file1.out
+
+# file CBC (IV e salt gestiti da OpenSSL con -pass)
+openssl aes-256-cbc -d -in file2.aes-256-cbc.txt -out file2.out
+
+# terzo file: individuare modalita' e password, poi decifrare
+openssl aes-256-cbc -d -in file3.enc.txt -out file3.out
+\end{lstlisting}
+OpenSSL chiederà la password; in alternativa si può passare con
+\texttt{-pass pass:...}. Il file decifrato conterrà la flag da riportare nel
+report. Se il file non è cifrato con password ma con chiave/IV forniti a parte,
+usare \texttt{-K <hex>} e \texttt{-iv <hex>} come indicato negli esercizi.
+
+\subsection*{Esercizi del Lab 3 --- riepilogo}
+\begin{enumerate}[leftmargin=1.4em]
+  \item Verificare certificati di siti con/senza Let's Encrypt e versioni TLS
+        con \texttt{openssl s\_client} e SSL Labs.
+  \item Decifrare i tre file: identificare modalità, recuperare le password
+        dagli hash con hashcat, usare OpenSSL e annotare le flag.
+  \item Esperimento di Tux: confrontare ECB (pattern visibili) e CBC (pattern
+        nascosti).
+\end{enumerate}
+
+\section{Lab storici: Wireshark, reti wireless e Ghidra}
+
+Queste esercitazioni aggiuntive provengono dalle edizioni precedenti del corso
+e completano il quadro pratico del laboratorio.
+
+\subsection{Wireshark e analisi di traffico}
+
+Wireshark è un analizzatore di protocolli di rete open source con interfaccia
+grafica, simile a \texttt{tcpdump}. Permette di:
+\begin{itemize}[leftmargin=1.3em]
+  \item catturare traffico in tempo reale o analizzare file PCAP/PCAPNG;
+  \item visualizzare l'incapsulamento di ogni pacchetto per livello
+        (Ethernet, IP, TCP/UDP, applicazione);
+  \item filtrare i pacchetti con display filter (es.\ \texttt{http},
+        \texttt{tcp.port == 22}, \texttt{ip.addr == ...});
+  \item seguire stream TCP/UDP e ricostruire sessioni applicative;
+  \item esportare oggetti HTTP tramite \emph{File $\to$ Export Objects $\to$
+        HTTP}.
+\end{itemize}
+Wireshark può sbagliare a interpretare un protocollo se il dissector è basato
+solo sulla porta: in caso di traffico su porte non standard si può usare
+\emph{Decode As} per forzare il dissector corretto.
+
+\paragraph{Sniffing e modalità monitor.} Su rete cablata (Ethernet commutata) si
+vede solo il traffico diretto al proprio host, a meno di configurazioni
+particolari; su Wi-Fi i pacchetti viaggiano nell'aria e con una scheda in
+\emph{modalità monitor} si possono catturare tutti i pacchetti del canale.
+La modalità promiscua del virtualizzatore permette alla VM di vedere il traffico
+della rete virtuale.
+
+\paragraph{Wi-Fi e aircrack-ng.} Le reti wireless usano:
+\begin{itemize}[leftmargin=1.3em]
+  \item WEP: RC4 con IV a 24 bit e checksum CRC32, insicuro;
+  \item WPA: TKIP;
+  \item WPA2: AES-CCMP;
+  \item WPA3: SAE e protezioni aggiuntive.
+\end{itemize}
+Con WEP la raccolta di molti IV permette attacchi statistici a RC4 (FMS/PTW) e
+il recupero della chiave statica. Con WPA/WPA2-PSK si cattura l'handshake a 4
+vie (o un PMKID) e si esegue un attacco offline di dizionario/brute-force sulla
+passphrase. La suite \texttt{aircrack-ng} comprende \texttt{airmon-ng},
+\texttt{airodump-ng}, \texttt{aireplay-ng} e \texttt{aircrack-ng}. Esempio:
+\begin{lstlisting}[language=bash]
+airmon-ng start wlan0
+airodump-ng wlan0mon
+# cattura del handshake su un canale/BSSID specifico
+airodump-ng -c <canale> --bssid <MAC_AP> -w capture wlan0mon
+# attacco WEP/WPA offline con dizionario
+aircrack-ng -w /usr/share/wordlists/rockyou.txt -b <MAC_AP> capture.cap
+\end{lstlisting}
+Con \texttt{aircrack-ng} si può attaccare sia WEP (ricostruzione statistica
+della chiave) sia WPA/WPA2 (verifica offline delle password candidate contro
+l'handshake).
+
+\paragraph{Esercizi storici con PCAP.}
+\begin{itemize}[leftmargin=1.3em]
+  \item analizzare i file \texttt{wifi*.cap} per recuperare la password
+        dell'access point con \texttt{aircrack-ng};
+  \item nel PCAP \texttt{dreamliner} analizzare il traffico HTTP verso
+        \texttt{/autopilot.php}, individuare il parametro POST \texttt{a} e
+        ricostruire i comandi del piano;
+  \item nel PCAP \texttt{s3cret.pcapng} filtrare il traffico SSH/HTTP, correggere
+        il dissector se necessario ed esportare gli oggetti HTTP per trovare il
+        file scaricato dall'intruso e la flag.
+\end{itemize}
+
+\subsection{Ghidra, reverse engineering e patching}
+
+Ghidra è uno strumento open source di reverse engineering sviluppato dalla NSA.
+Permette di disassemblare e decompilare eseguibili per analizzarne la logica.
+Il processo di compilazione di un programma C:
+\[
+  \text{sorgente .c}\to\text{preprocessing}\to\text{compilazione}\to
+  \text{assembly}\to\text{assemblaggio}\to\text{linker}\to\text{ELF}.
+\]
+In Linux l'eseguibile è in formato ELF (Executable and Linkable Format), con
+header e sezioni; \texttt{readelf -h file} mostra l'header ELF. Il
+disassemblaggio traduce il machine code in assembly; la decompilazione tenta di
+ricostruire codice C di alto livello (più difficile e impreciso).
+
+Installazione e uso di Ghidra:
+\begin{lstlisting}[language=bash]
+sudo apt update
+sudo apt install default-jre default-jdk
+# scaricare Ghidra da github.com/NationalSecurityAgency/ghidra/releases
+./ghidraRun
+\end{lstlisting}
+In Ghidra: creare un progetto, importare il binario, aprire la finestra di
+disassemblaggio e le funzioni decompilate. Per \emph{patchare} un programma si
+può modificare un'istruzione o una costante nel decompilato (o nell'editor
+hex) e salvare il binario modificato. Nell'esercizio storico
+\texttt{fast\_printer.file} bisognava fare in modo che il programma stamparsi
+la flag rapidamente: individuando la funzione che attendeva circa
+$500\,000$ iterazioni, si sostituiva la costante \texttt{0x7a120} con
+\texttt{0x0} (o si modificava il salto), poi si eseguiva il file patchato:
+\begin{lstlisting}[language=bash]
+chmod u+x fast_printer.file
+./fast_printer.file
+# flag: tim3_flie5_WiTh_s0m3_heLp
+\end{lstlisting}
+Morale: l'offuscamento o la sola compilazione non sono una protezione
+crittografica; un binario in mano all'attaccante può essere analizzato e
+modificato.
+
+\section{Cheat sheet dei comandi}
+
+\begin{center}
+\small
+\begin{tabular}{p{0.32\linewidth}p{0.62\linewidth}}
+\toprule
+Operazione & Comando / strumento \\
+\midrule
+Hash di file & \texttt{md5sum}, \texttt{sha1sum}, \texttt{sha256sum} \\
+Identificare hash & \texttt{hashid <hash>} \\
+Crack con dizionario & \texttt{hashcat -a 0 -m <mode> <hash> rockyou.txt} \\
+Crack con regole & \texttt{hashcat -a 0 -m <mode> -r <rules> <hash> <wordlist>} \\
+Crack con maschera & \texttt{hashcat -a 3 -m <mode> <hash> <mask>} \\
+Mostrare risultati & \texttt{hashcat --show <hashfile>} \\
+Rainbow table & \texttt{rtgen}, \texttt{rtsort}, \texttt{rcrack} \\
+AES ECB & \texttt{openssl aes-256-ecb -e/-d -in ... -out ...} \\
+AES CBC & \texttt{openssl aes-256-cbc -e/-d -in ... -out ...} \\
+PBKDF2 & \texttt{openssl ... -pbkdf2 -iter 100000} \\
+Visualizzare binari & \texttt{xxd}, \texttt{hexdump -C}, \texttt{file} \\
+Certificato TLS & \texttt{openssl s\_client -connect host:443 | openssl x509 -text} \\
+PGP/GPG & \texttt{gpg --encrypt/--decrypt/--sign/--verify} \\
+Cattura wireless & \texttt{airmon-ng}, \texttt{airodump-ng}, \texttt{aircrack-ng} \\
+Analisi PCAP & Wireshark, \texttt{tcpdump}, \emph{Follow TCP Stream}, \emph{Export Objects} \\
+Reverse engineering & Ghidra (\emph{disassemble/decompile}), \texttt{readelf}, \texttt{strings} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Riferimenti e materiale}
+\addcontentsline{toc}{section}{Riferimenti e materiale}
+\begin{itemize}[leftmargin=1.3em]
+  \item Slide dei laboratori su Virtuale: \emph{Lab 1}, \emph{Cybersecurity
+        LAB\#2}, \emph{LAB\#3 Part I}, \emph{PGP}, \emph{SSL lecture},
+        \emph{istruzioni configurazione ambiente}.
+  \item Esercitazioni storiche del corso (cartabinaria): Lab 1--5, con
+        soluzioni e file di supporto.
+  \item Documentazione: OpenSSL, GnuPG, Hashcat, RainbowCrack, Wireshark,
+        Aircrack-ng, Ghidra, OverTheWire Bandit.
+\end{itemize}
+
+\end{document}

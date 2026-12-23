@@ -1,0 +1,212 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{05-07-2024}{Soluzione proposta}
+
+\avviso{Soluzione proposta sulla base della crittoanalisi statistica e delle slide del corso.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item \textbf{Crittoanalisi del Cifrario Affine.}
+
+Il cifrario è $y=e(x)=ax+b\bmod26$ con $\gcd(a,26)=1$. Indichiamo con $A=0,B=1,\dots,Z=25$.
+Nel ciphertext
+\[
+\texttt{FMXVEDKAPHFERBNDKRXRSREFMORUDSDKDVSHVUFEDKAPRKDLYEVLRHHRH}
+\]
+la lettera più frequente è \texttt{R} (8 occorrenze su 57), seguita da \texttt{D}
+(7 occorrenze); \texttt{E}, \texttt{K}, \texttt{H} compaiono 5 volte ciascuna.
+
+Nella lingua inglese la lettera più frequente è \texttt{e} (probabilità circa
+$0.127$), seguita da \texttt{t}, \texttt{a}, \texttt{o}, \texttt{i}, \texttt{n},
+\texttt{s}, \texttt{h}, \texttt{r} (circa $0.06$--$0.09$). Supponiamo quindi che
+\texttt{R} corrisponda a \texttt{e} e \texttt{D} a \texttt{i}:
+\[
+\begin{cases}
+e_K(4)=17 & (\texttt{e}\mapsto\texttt{R}),\\
+e_K(8)=3  & (\texttt{i}\mapsto\texttt{D}).
+\end{cases}
+\]
+Sottraendo la prima equazione dalla seconda:
+\[
+(8a+b)-(4a+b)=3-17\pmod{26}
+\quad\Longrightarrow\quad
+4a\equiv-14\equiv12\pmod{26}.
+\]
+Poiché $\gcd(4,26)=2$, le soluzioni sono $a\equiv3\pmod{13}$, cioè
+$a=3$ oppure $a=16$. La scelta $a=16$ non è valida perché
+$\gcd(16,26)=2\neq1$; quindi $a=3$ (valido, $\gcd(3,26)=1$).
+Dalla prima equazione:
+\[
+b\equiv17-4\cdot3=17-12=5\pmod{26}.
+\]
+La chiave è $(a,b)=(3,5)$ e il cifrario è
+\[
+e(x)=3x+5\bmod26.
+\]
+Poiché $3^{-1}\bmod26=9$ (infatti $3\cdot9=27\equiv1$), la funzione di
+decifratura è
+\[
+d(y)=a^{-1}(y-b)\bmod26
+=9(y-5)\bmod26
+=9y-45\bmod26
+=9y+7\bmod26.
+\]
+Verifica della validità della chiave: $\gcd(3,26)=1$ e
+$d(e(x))=9(3x+5)+7=27x+52\equiv x\pmod{26}$.
+
+\item \textbf{Plaintext.} Applicando $d(y)=9y+7\bmod26$ a ogni lettera del
+ciphertext si ottiene:
+\[
+\begin{aligned}
+&\texttt{FMXVEDKAPHFERBNDKRXRSREFMORUDSDKDVSHVUFEDKAPRKDLYEVLRHHRH}\\
+&\downarrow\\
+&\texttt{algorithmsarequitegeneraldefinitionsofarithmeticprocesses}.
+\end{aligned}
+\]
+Il testo è privo di spazi, come usuale nei cifrari classici; inserendo gli spazi:
+``algorithms are quite general definitions of arithmetic processes''.
+Si tratta di un testo inglese coerente, il che conferma la correttezza della
+chiave trovata.
+
+\item \textbf{Perfect secrecy del Crittosistema Quadrato Latino.}
+
+Sia $L$ un quadrato latino di ordine $n$ su $\{1,\dots,n\}$:
+in ogni riga e in ogni colonna ogni simbolo compare esattamente una volta.
+Il crittosistema ha $\mathcal{P}=\mathcal{C}=\mathcal{K}=\{1,\dots,n\}$,
+chiavi equiprobabili $\Pr[K=i]=1/n$ e regola di cifratura
+\[
+E_i(j)=L(i,j)
+\]
+(la riga $i$ è la permutazione usata dalla chiave $i$).
+
+Fissiamo un plaintext $x\in\{1,\dots,n\}$ e un ciphertext $y\in\{1,\dots,n\}$.
+Poiché la colonna $x$ del quadrato latino contiene ogni simbolo esattamente una
+volta, esiste \emph{una e una sola} riga $i$ tale che $L(i,x)=y$. Pertanto,
+scegliendo la chiave uniformemente,
+\[
+\Pr[C=y\mid P=x]=\Pr[K=i]=\frac1n,
+\]
+indipendentemente da $x$ e da $y$.
+
+Per mostrare la definizione di Shannon, per ogni $x_0,x_1,y$:
+\[
+\Pr[E_K(x_0)=y]=\frac1n=\Pr[E_K(x_1)=y].
+\]
+Inoltre, usando il teorema di Bayes e indicando con $P$ il plaintext (con una
+qualunque distribuzione a priori):
+\[
+\Pr[P=x\mid C=y]
+=\frac{\Pr[C=y\mid P=x]\Pr[P=x]}{\Pr[C=y]}
+=\frac{\frac1n\Pr[P=x]}{\sum_{x'}\frac1n\Pr[P=x']}
+=\frac{\frac1n\Pr[P=x]}{\frac1n}
+=\Pr[P=x].
+\]
+Osservare il ciphertext non modifica quindi la distribuzione a priori del
+plaintext: il crittosistema gode di perfect secrecy. Si noti che
+$|\mathcal{K}|=|\mathcal{P}|=n$, cioè si raggiunge il limite inferiore del
+teorema di Shannon.
+
+\item \textbf{AES.}
+
+AES (Advanced Encryption Standard, adottato dal NIST nel 2001, derivato da
+Rijndael) è un cifrario a blocchi simmetrico con blocco di 128 bit e chiave di
+128, 192 o 256 bit. Non è un cifrario di Feistel: opera su una matrice di stato
+$4\times4$ di byte e usa una rete a sostituzione-permutazione (SPN) con
+$N_r=10,12,14$ round rispettivamente per chiavi di 128,192,256 bit.
+
+Schema generale:
+\begin{enumerate}[leftmargin=1.4em]
+  \item espansione della chiave: dalla chiave iniziale si generano le
+        sottochiavi di round (\emph{key schedule});
+  \item \texttt{AddRoundKey} iniziale: XOR dello stato con la prima
+        sottochiave;
+  \item $N_r-1$ round completi, ciascuno composto da:
+  \begin{itemize}[leftmargin=1.2em]
+    \item \texttt{SubBytes}: sostituzione non lineare byte per byte tramite
+          S-box; fornisce confusione;
+    \item \texttt{ShiftRows}: spostamento ciclico delle righe della matrice di
+          stato; mescola i byte tra le colonne e fornisce diffusione;
+    \item \texttt{MixColumns}: trasformazione lineare su ogni colonna
+          moltiplicando per una matrice MDS in $GF(2^8)$; fornisce diffusione
+          tra i byte della colonna;
+    \item \texttt{AddRoundKey}: XOR con la sottochiave del round.
+  \end{itemize}
+  \item round finale senza \texttt{MixColumns}: \texttt{SubBytes},
+        \texttt{ShiftRows}, \texttt{AddRoundKey}.
+\end{enumerate}
+La decifratura applica le operazioni inverse in ordine inverso
+(\texttt{InvShiftRows}, \texttt{InvSubBytes}, \texttt{InvMixColumns},
+\texttt{AddRoundKey}). Le proprietà di confusione e diffusione rendono AES
+resistente a crittoanalisi lineare e differenziale; la sicurezza pratica
+dipende dalla lunghezza della chiave e dalla modalità di operazione usata.
+
+\item \textbf{Anonimizzazione e Onion Routing.}
+
+L'\textbf{anonimizzazione} è l'insieme di tecniche che nascondono l'identità
+del mittente e/o del destinatario e la relazione tra loro, proteggendo anche
+contro l'analisi del traffico. Non coincide con la confidenzialità dei
+contenuti: un messaggio può essere cifrato ma il fatto stesso che Alice stia
+comunicando con Bob può rivelare informazioni. Strumenti: proxy, VPN, reti mix,
+remailer, onion routing (Tor), indirizzi IP spoofati, reti di anonimizzazione.
+
+L'\textbf{Onion Routing} è una tecnica di anonimizzazione a bassa latenza
+realizzata da Tor. Un client sceglie un circuito di relay (tipicamente entry,
+middle, exit), stabilisce con ciascun relay una chiave simmetrica e incapsula
+il messaggio in più strati crittografici (\emph{onion}):
+\[
+  \mathrm{Enc}_{K_{\text{entry}}}\big(
+  \mathrm{Enc}_{K_{\text{middle}}}\big(
+  \mathrm{Enc}_{K_{\text{exit}}}(M)\big)\big).
+\]
+Ogni relay decifra solo lo strato esterno con la propria chiave, apprende
+soltanto il relay precedente e quello successivo e inoltra il pacchetto. Solo
+l'exit node vede il messaggio verso la destinazione finale. Il circuito è
+composto da tre relay e cambia periodicamente; il client conosce l'intero
+circuito, mentre ciascun relay conosce solo i vicini.
+
+In questo modo l'anonimizzazione del traffico è garantita perché:
+\begin{itemize}[leftmargin=1.3em]
+  \item il destinatario non vede l'indirizzo IP del mittente, ma quello
+        dell'exit node;
+  \item ogni relay non conosce né l'origine né la destinazione del traffico,
+        ma solo il salto adiacente;
+  \item la crittografia a strati impedisce che un relay legga il contenuto e
+        il percorso completo.
+\end{itemize}
+Limiti: Tor non è anonimato perfetto; un avversario globale può fare analisi
+di correlazione temporale/volumetrica, gli exit node vedono il traffico non
+cifrato end-to-end, i relay malevoli possono raccogliere metadati, e il login
+su un account applicativo identifica comunque l'utente.
+
+\item \textbf{ACL e Capabilities in Unix.}
+
+\paragraph{ACL (Access Control List).} Le ACL POSIX estendono i tradizionali
+permessi Unix owner/group/other con una lista di voci che associa a utenti o
+gruppi specifici permessi di lettura, scrittura ed esecuzione su un file o
+directory. Include una \emph{mask} che limita i permessi effettivi delle voci
+di gruppo e può essere ereditata dalle directory tramite default ACL. Si
+gestiscono con \texttt{getfacl} e \texttt{setfacl}. Garantiscono controllo
+granulare per singolo oggetto e singolo utente/gruppo senza dover creare molti
+gruppi.
+
+\paragraph{Capabilities.} Le capability frammentano i privilegi di root in
+permessi kernel distinti e verificabili, ad esempio \texttt{CAP\_NET\_ADMIN}
+(configurazione di rete), \texttt{CAP\_DAC\_OVERRIDE} (ignorare i controlli
+DAC), \texttt{CAP\_SYS\_ADMIN}, \texttt{CAP\_NET\_BIND\_SERVICE}. Un processo
+o un eseguibile può ricevere solo le capability necessarie; si gestiscono con
+\texttt{setcap}, \texttt{getcap}, \texttt{capsh} e attributi estesi. In questo
+modo si evita di dare tutti i privilegi di root a un programma che ne necesita
+solo uno (alternativa più sicura al setuid-root).
+
+\paragraph{Cosa garantiscono insieme.} ACL e capabilities realizzano il
+principio del minimo privilegio a due livelli: le ACL controllano in modo
+granulare l'accesso alle risorse del filesystem (chi può leggere/scrivere/
+eseguire un oggetto), mentre le capabilities limitano i privilegi operativi
+del processo a funzionalità kernel specifiche. Insieme riducono la superficie
+di attacco, evitano l'uso di root/setuid senza necessità, limitano i danni di
+una compromissione (un servizio con solo \texttt{CAP\_NET\_BIND\_SERVICE} non
+può modificare file di sistema) e consentono politiche di autorizzazione più
+precise e verificabili.
+\end{enumerate}
+
+\end{document}

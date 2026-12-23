@@ -1,0 +1,125 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{19-06-2024}{Soluzione proposta}
+
+\avviso{Soluzione proposta. Per il quesito 2 si discute il refuso presente nell'originale ($b=2$ nel punto 2, $b=4$ nel preambolo).}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item \textbf{RSA con $p=13$, $q=17$, $e=7$, $P=19$.}
+
+Si ha $N=pq=221$ e
+\[
+\varphi(N)=(p-1)(q-1)=12\cdot16=192=2^6\cdot3.
+\]
+\begin{enumerate}[label=\arabic*)]
+\item $\gcd(7,192)=1$: $7$ non divide $192$, quindi $e=7$ è un esponente valido.
+\item Cerchiamo $d$ con $7d\equiv1\pmod{192}$. Euclide esteso:
+\[
+192=27\cdot7+3,\qquad 7=2\cdot3+1.
+\]
+Allora
+\[
+1=7-2\cdot3=7-2(192-27\cdot7)=55\cdot7-2\cdot192,
+\]
+quindi $d=55\pmod{192}$. Verifica: $7\cdot55=385=2\cdot192+1$. La chiave privata è $d=55$.
+\item Bob calcola
+\[
+C=P^e\bmod N=19^7\bmod221=111.
+\]
+Square-and-multiply con $7=(111)_2$:
+\begin{center}
+\begin{tabular}{c|c|c}
+\toprule
+bit & operazione & $z$\\
+\midrule
+1 & $z=19$ & $19$\\
+1 & $z=19^2\cdot19\bmod221$ & $8$\\
+1 & $z=8^2\cdot19\bmod221$ & $111$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\item Alice decifra
+\[
+C^d\bmod N=111^{55}\bmod221=19=P.
+\]
+Con $55=(110111)_2$:
+\begin{center}
+\begin{tabular}{c|cccccc}
+\toprule
+bit & 1 & 1 & 0 & 1 & 1 & 1\\
+$z$ & 111 & 83 & 38 & 59 & 83 & 19\\
+\bottomrule
+\end{tabular}
+\end{center}
+Il risultato coincide con il plaintext $P=19$.
+\end{enumerate}
+
+\item \textbf{Cifrario Affine: $e(x)=ax+b\bmod26$ con $a=7$ e $b=4$.}
+
+\begin{enumerate}[label=\arabic*)]
+\item $a=7$ è valido perché $\gcd(7,26)=1$ (7 non divide 26); condizione necessaria e sufficiente è che $a$ sia invertibile modulo 26. L'inverso di 7 modulo 26 è $15$: infatti $7\cdot15=105=4\cdot26+1$. In generale
+\[
+\varphi(26)=\varphi(2\cdot13)=(2-1)(13-1)=12,
+\]
+e $a$ deve essere coprimo con 26.
+\item Qualsiasi $b\in\{0,\ldots,25\}$ è valido, quindi sia $b=4$ sia $b=2$ sono scelte valide per il parametro $b$. Nel preambolo del quesito e nella soluzione attesa si usa però $b=4$; il valore $b=2$ nel punto 2 è un refuso (con $b=2$ le decifrazioni dei ciphertext non danno testo inglese).
+\item Con $a=7$, $b=4$ cifriamo ``sicurezza'':
+\begin{center}
+\begin{tabular}{c|ccccccccc}
+\toprule
+$x$ & s & i & c & u & r & e & z & z & a\\
+$x$ (0--25) & 18 & 8 & 2 & 20 & 17 & 4 & 25 & 25 & 0\\
+$7x+4\bmod26$ & 0 & 8 & 18 & 14 & 19 & 6 & 23 & 23 & 4\\
+$y$ & a & i & s & o & t & g & x & x & e\\
+\bottomrule
+\end{tabular}
+\end{center}
+Quindi $e(\text{``sicurezza''})=\text{``aisotgxxe''}$.
+\item La funzione di decifratura è
+\[
+d(y)=a^{-1}(y-b)\bmod26=15(y-4)\bmod26=15y-60\bmod26=15y+18\bmod26,
+\]
+poiché $-60\equiv -60+78=18\pmod{26}$.
+\item Decifriamo ``gaekg'' con $d(y)=15(y-4)\bmod26$:
+\[
+g\to 4(e),\quad a\to 18(s),\quad e\to 0(a),\quad k\to 12(m),\quad g\to 4(e),
+\]
+ossia ``esame''.
+\item Decifriamo ``ahozgrhg'':
+\[
+a\to s,\ h\to t,\ o\to u,\ z\to d,\ g\to e,\ r\to n,\ h\to t,\ g\to e,
+\]
+ossia ``studente''.
+\end{enumerate}
+
+\nota{Usando il valore $b=2$ del punto 2 si otterrebbe $d_2(y)=15(y-2)=15y+22$ e le decifrazioni sarebbero ``iweqi'' e ``wxyhirxi'', prive di senso. Ciò conferma che il valore corretto è $b=4$.}
+
+\item \textbf{Diffie-Hellman, sicurezza e MITM.}
+
+\textbf{Protocollo.} Si fissano pubblicamente un primo grande $p$ e un generatore $g$ di $\Z_p^*$. Alice sceglie $a\in\{1,\ldots,p-2\}$ segreto, invia $A=g^a\bmod p$; Bob sceglie $b$ segreto, invia $B=g^b\bmod p$. Alice calcola $K=(B)^a=g^{ab}\bmod p$, Bob calcola $K'=(A)^b=g^{ab}\bmod p$. La chiave condivisa è $K=g^{ab}\bmod p$.
+
+\textbf{Sicurezza.} Un avversario passivo vede $p,g,g^a,g^b$. La sicurezza computazionale si basa sul \textbf{discrete logarithm problem} (trovare $a$ da $g^a\bmod p$ è infeasible per $p$ grande) e sul problema di Diffie-Hellman computazionale (calcolare $g^{ab}$ da $g^a,g^b$). Il protocollo garantisce \emph{confidenzialità} contro un avversario passivo, ma non autenticazione: non fornisce sicurezza contro attacchi attivi.
+
+\textbf{Attacco MITM.} Mallory si mette nel mezzo e stabilisce due connessioni: con Alice usa il proprio esponente segreto $a'$, inviando ad Alice $A'=g^{a'}\bmod p$ spacciandolo per $A$ di Bob; con Bob usa $b'$, inviando a Bob $B'=g^{b'}\bmod p$ spacciandolo per $B$ di Alice. Alice calcola $K_1=(B')^a=g^{ab'}\bmod p$, Mallory la calcola come $(A)^{b'}=g^{ab'}$; Bob calcola $K_2=(A')^b=g^{a'b}\bmod p$, Mallory la calcola come $(B)^{a'}=g^{a'b}$. Mallory può così decifrare il traffico di Alice con $K_1$, ri-cifrarlo con $K_2$ per Bob (e viceversa), leggendo e modificando i messaggi. L'attacco funziona perché DH non autentica le chiavi pubbliche; contromisure: certificati/PKI, firme digitali, protocolli autenticati (TLS, SSH, Signal) o password-authenticated key exchange.
+
+\item \textbf{SQL injection.}
+
+Una \textbf{SQL injection} è una vulnerabilità che si verifica quando un'applicazione costruisce query SQL concatenando input non fidato dell'utente senza una corretta separazione tra codice e dati. Un attaccante può inserire metacharatteri SQL (apici, commenti, operatore \texttt{OR}) e alterare la query.
+
+\textbf{Esempio pratico.} Supponiamo che il login esegua:
+\begin{lstlisting}[language=SQL]
+SELECT * FROM utenti WHERE username = '$user' AND password = '$pass';
+\end{lstlisting}
+Se l'utente inserisce come username \texttt{admin' --} (o \texttt{' OR '1'='1' --}), la query diventa
+\begin{lstlisting}[language=SQL]
+SELECT * FROM utenti WHERE username = 'admin' --' AND password = '';
+\end{lstlisting}
+Il commento \texttt{--} elimina il controllo della password: l'accesso come admin riesce senza conoscerne la password. Con \texttt{' OR '1'='1} si può autenticare come qualsiasi utente; con \texttt{UNION SELECT} si possono leggere dati di altre tabelle; con query di modifica/eliminazione si possono alterare o cancellare dati.
+
+\textbf{Protezioni.} Usare \textbf{prepared statement/query parametriche} (separazione codice-dati, il rimedio principale), stored procedure sicure, ORM; validazione/whitelist dell'input e escaping corretto (contestuale); principio del minimo privilegio per l'account del database; disabilitare messaggi di errore dettagliati; WAF e monitoraggio; aggiornamenti e test di sicurezza.
+
+\textbf{Cosa può fare un attaccante.} Bypassare l'autenticazione, leggere/esfiltrare dati riservati (credenziali, dati personali, carte di credito), modificarli o cancellarli, alterare la logica applicativa, escalare privilegi, in alcuni casi eseguire comandi sul sistema (es.\ \texttt{xp\_cmdshell} in SQL Server) o causare denial of service. La SQL injection è classificata tra le vulnerabilità più critiche (OWASP Top 10).
+\end{enumerate}
+
+\end{document}

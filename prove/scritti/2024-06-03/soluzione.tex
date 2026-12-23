@@ -1,0 +1,118 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{03-06-2024}{Soluzione proposta}
+
+\avviso{Soluzione basata sulla correzione ufficiale e integrata con i passaggi richiesti.}
+
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item \textbf{RSA con $p=11$, $q=19$, $e=7$, $P=14$.}
+
+Si ha $n=pq=209$ e
+\[
+\varphi(n)=(p-1)(q-1)=10\cdot18=180=2^2\cdot3^2\cdot5.
+\]
+\begin{enumerate}[label=\alph*)]
+\item $\gcd(e,\varphi(n))=\gcd(7,180)=1$ (infatti $180$ non è divisibile per $7$): $e=7$ è un esponente valido.
+\item Cerchiamo $d$ con $7d\equiv1\pmod{180}$. Con l'algoritmo di Euclide esteso:
+\[
+180=25\cdot7+5,\qquad 7=1\cdot5+2,\qquad 5=2\cdot2+1.
+\]
+Risalendo:
+\[
+1=5-2\cdot2=5-2(7-5)=3\cdot5-2\cdot7=3(180-25\cdot7)-2\cdot7
+=3\cdot180-77\cdot7.
+\]
+Quindi $d\equiv-77\equiv 103\pmod{180}$. Verifica: $7\cdot103=721=4\cdot180+1$. La chiave privata è $d=103$.
+\item Bob invia
+\[
+C=P^e\bmod n=14^7\bmod209=174.
+\]
+Square-and-multiply con $e=7=(111)_2$:
+\begin{center}
+\begin{tabular}{c|c|c}
+\toprule
+bit & operazione & $z$\\
+\midrule
+1 & $z=14$ & $14$\\
+1 & $z=14^2\cdot14\bmod209$ & $27$\\
+1 & $z=27^2\cdot14\bmod209$ & $174$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\item Alice calcola
+\[
+P'=C^d\bmod n=174^{103}\bmod209=14=P.
+\]
+Infatti $d=103=(1100111)_2$:
+\begin{center}
+\begin{tabular}{c|ccccccc}
+\toprule
+bit & 1 & 1 & 0 & 0 & 1 & 1 & 1\\
+$z$ & 174 & 179 & 64 & 125 & 78 & 31 & 14\\
+\bottomrule
+\end{tabular}
+\end{center}
+Il messaggio decifrato coincide con $P=14$.
+\end{enumerate}
+
+\item \textbf{Shift Cipher e Perfect Secrecy.}
+
+Consideriamo il modello a un solo carattere: $\mathcal{P}=\mathcal{C}=\mathcal{K}=\Z_{26}$, con chiavi uniformi $\Pr[k]=1/26$ e
+\[
+E(k,m)=(m+k)\bmod26,\qquad D(k,c)=(c-k)\bmod26.
+\]
+Per definizione di perfect secrecy, per ogni $m_0,m_1\in\mathcal{P}$ e ogni $c\in\mathcal{C}$ si deve avere
+\[
+\Pr[E(K,m_0)=c]=\Pr[E(K,m_1)=c].
+\]
+Fissati $m$ e $c$, esiste \emph{una e una sola} chiave che cifra $m$ in $c$:
+\[
+k\equiv c-m\pmod{26}.
+\]
+Poiché le 26 chiavi sono equiprobabili,
+\[
+\Pr[E(K,m)=c]=\Pr[K=c-m]=\frac{1}{26},
+\]
+indipendentemente da $m$. Dunque per ogni $m_0,m_1$ e ogni $c$,
+\[
+\Pr[E(K,m_0)=c]=\frac{1}{26}=\Pr[E(K,m_1)=c].
+\]
+Usando il teorema di Bayes, con $\Pr[c\mid m]=1/26$ per ogni $m$:
+\[
+\Pr[m\mid c]=\frac{\Pr[c\mid m]\Pr[m]}{\Pr[c]}
+=\frac{\frac{1}{26}\Pr[m]}{\sum_{m'} \frac{1}{26}\Pr[m']}
+=\Pr[m].
+\]
+Quindi lo Shift Cipher, con chiavi uniformi, garantisce la perfect secrecy nel modello di messaggi di un carattere.
+
+\nota{Se la stessa chiave viene usata per messaggi più lunghi di un carattere, la perfect secrecy non vale: lo spazio delle chiavi (26) è molto più piccolo dello spazio dei messaggi e la struttura del linguaggio emergerebbe. In pratica lo Shift Cipher è insicuro perché basta provare le 26 chiavi (exhaustive key search) o usare l'analisi delle frequenze.}
+
+\item \textbf{Buffer overflow.}
+
+Un \textbf{buffer overflow} (buffer overrun/overwrite) è una condizione in cui un programma scrive più dati di quanti un buffer di dimensione fissa possa contenerne, sovrascrivendo memoria adiacente. Avviene tipicamente quando funzioni non sicure (es.\ \texttt{strcpy}, \texttt{gets}, \texttt{sprintf}) copiano input controllato dall'attaccante in un buffer senza controllarne la lunghezza. L'attaccante può causare un crash (DoS) oppure sovrascrivere il return address sullo stack e dirottare l'esecuzione verso shellcode/ROP, ottenendo esecuzione di codice arbitrario o privilegi.
+
+È possibile attuarlo quando: (1) il programma gestisce input esterno non fidato; (2) esiste una copia senza controllo dei limiti in un buffer (stack, heap o area globale); (3) l'attaccante può conoscere/indovinare indirizzi e il layout di memoria; (4) non sono attive protezioni come canary, NX/DEP, ASLR.
+
+\textbf{Contromisure:} scrivere codice sicuro (usare \texttt{fgets}, \texttt{strncpy}, \texttt{snprintf}, controllare le lunghezze, linguaggi memory-safe); stack canaries (StackGuard) per rilevare la sovrascrittura del return address; stack non eseguibile (NX/DEP); Address Space Layout Randomization (ASLR); aggiornamenti e patch; compilatori con \texttt{-fstack-protector}, \texttt{FORTIFY\_SOURCE}; principi di minimo privilegio e sandboxing.
+
+\item \textbf{WEP (Wired Equivalent Privacy).}
+\begin{enumerate}[label=\alph*)]
+\item WEP è il primo meccanismo di autenticazione e confidenzialità per le reti wireless locali, definito nello standard \textbf{IEEE 802.11} (Wi-Fi); prevede autenticazione \emph{Open System} o \emph{Shared Key}.
+\item Si basa su \textbf{RC4}, uno stream cipher progettato da Ron Rivest (1987). WEP usa una chiave statica $k$ (40 o 104 bit) e un vettore di inizializzazione $v$ (IV) di 24 bit; il keystream è $\mathrm{RC4}(v,k)$.
+\item \textbf{Debolezze:}
+\begin{itemize}[leftmargin=1.1em]
+\item IV di soli 24 bit, trasmesso in chiaro: per il paradosso dei compleanni, dopo circa 30\,000 pacchetti la probabilità di collisione tra IV è altissima; IV uguali con la stessa chiave producono lo stesso keystream (two-time pad), e $C_1\oplus C_2=P_1\oplus P_2$.
+\item RC4 ha bias nel keystream e debolezze nel key schedule (related-key/weak keys: attacchi FMS, KoreK, PTW) che permettono di ricavare la chiave da molti pacchetti.
+\item Il checksum di integrità è CRC32, lineare e non crittografico: Non è un MAC sicuro; un attaccante può modificare il crittogramma e ricalcolare il CRC (bit-flipping), senza conoscere la chiave, in alcuni scenari.
+\item Chiave statica condivisa, nessuna gestione dinamica delle chiavi, autenticazione Shared Key vulnerabile a known-plaintext (challenge in chiaro) e replay.
+\end{itemize}
+\item \textbf{Esempio di attacco.} Un attaccante in modalità monitor cattura molti pacchetti/IV (eventualmente iniettando traffico ARP con \texttt{aireplay-ng}); quando trova due pacchetti con lo stesso IV può ricavare $P_1\oplus P_2$ e, conoscendo un plaintext, il keystream, oppure applicare un attacco statistico su RC4 (FMS/PTW) per ricavare la chiave statica offline con \texttt{aircrack-ng}. In alternativa, con un IV noto può fare replay di pacchetti vecchi o modificare il messaggio sfruttando la linearità di CRC32. WEP è oggi considerato completamente insicuro.
+\end{enumerate}
+
+\item \textbf{Problemi della modalità ECB.}
+
+Electronic CodeBook suddivide il messaggio in blocchi indipendenti $P_1,\ldots,P_N$ e cifra ciascun blocco separatamente con la stessa chiave: $C_i=E_K(P_i)$. È \textbf{deterministico} e privo di IV/randomizzazione: blocchi di plaintext uguali producono sempre blocchi di ciphertext uguali, rivelando pattern e ripetizioni (come nel cifrario di Vigenère). Non è semanticamente sicuro (in particolare per messaggi di più blocchi): un avversario può distinguere due messaggi confrontando l'uguaglianza dei blocchi o con un known-plaintext attack. Permette inoltre di riordinare, eliminare, duplicare o sostituire blocchi (block replay/substitution) e di riconoscere dati noti. Esempio classico: cifrando un'immagine bitmap con ECB i contorni/aree uniformi restano visibili. Per questo ECB non va usato in pratica; si usano modalità con IV/nonce randomizzato come CBC, CTR, CFB/OFB e autenticazione (AEAD).
+\end{enumerate}
+
+\end{document}

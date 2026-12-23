@@ -48,6 +48,18 @@ def main() -> None:
             f'<td class="links">{" ".join(links)}</td></tr>'
         )
 
+    laboratorio_link = ""
+    lab_pdf = ROOT / "laboratorio" / "laboratorio.pdf"
+    if lab_pdf.exists():
+        lab_dest = out / "laboratorio"
+        lab_dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(lab_pdf, lab_dest / "laboratorio.pdf")
+        laboratorio_link = '<a class="btn pdf" href="laboratorio/laboratorio.pdf">Laboratorio completo (PDF)</a>'
+    lab_tex = ROOT / "laboratorio" / "laboratorio.tex"
+    if lab_tex.exists():
+        shutil.copy2(lab_tex, out / "laboratorio" / "laboratorio.tex")
+        laboratorio_link += ' <a class="btn tex" href="laboratorio/laboratorio.tex">Laboratorio (LaTeX)</a>'
+
     raccolte = []
     for fn, label in (
         ("raccolta-testi.pdf", "Raccolta completa dei testi"),
@@ -99,6 +111,10 @@ code {{ background:#f1eee9; padding:.1rem .3rem; border-radius:4px; }}
 </header>
 <main>
   <div class="card">
+    <h2>Laboratorio</h2>
+    <div class="links">{laboratorio_link if laboratorio_link else '<span class="muted">Il PDF di laboratorio viene generato dalla build.</span>'}</div>
+  </div>
+  <div class="card">
     <h2>Raccolte complete</h2>
     <div class="links">{' '.join(raccolte) if raccolte else '<span class="muted">Le raccolte PDF vengono generate dalla build.</span>'}</div>
   </div>
@@ -116,7 +132,7 @@ code {{ background:#f1eee9; padding:.1rem .3rem; border-radius:4px; }}
     <p class="muted">I sorgenti LaTeX, il materiale del corso e le istruzioni complete sono nel <a href="https://github.com/fra06083/fondamenti-di-cybersecurity">repository GitHub</a>.</p>
   </div>
 </main>
-<footer>Materiale didattico a scopo di studio · trascrizioni e soluzioni sotto licenza CC BY-SA 4.0</footer>
+<footer>Materiale didattico non ufficiale, raccolto a scopo di studio</footer>
 </body>
 </html>
 """

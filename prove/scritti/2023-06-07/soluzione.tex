@@ -1,0 +1,83 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{07-06-2023}{Soluzione proposta}
+
+\avviso{Soluzione redatta integrando le indicazioni della correzione ufficiale e gli argomenti delle slide del corso.}
+
+\section*{Crittografia}
+
+\subsection*{1. One Time Pad e Sicurezza Perfetta di Shannon}
+\begin{definizione}[One Time Pad]
+Il One Time Pad (OTP) è un cifrario simmetrico definito su $\mathcal{P}=\mathcal{C}=\mathcal{K}=\{0,1\}^n$:
+\[
+E(k,m)=k\oplus m,\qquad D(k,c)=k\oplus c,
+\]
+dove $k$ è una chiave uniforme e casuale, lunga quanto il messaggio, e viene usata una sola volta. La correttezza segue da
+$D(k,E(k,m))=k\oplus(k\oplus m)=(k\oplus k)\oplus m=m$.
+\end{definizione}
+
+\begin{definizione}[Sicurezza Perfetta di Shannon]
+Un cifrario $(E,D)$ su $(\mathcal{K},\mathcal{P},\mathcal{C})$ ha \emph{perfect secrecy} se, per ogni coppia di messaggi $m_0,m_1\in\mathcal{P}$ della stessa lunghezza e per ogni crittogramma $c\in\mathcal{C}$,
+\[
+\Pr[E(k,m_0)=c]=\Pr[E(k,m_1)=c],
+\]
+dove $k$ è scelto uniformemente in $\mathcal{K}$. Equivalentemente, per ogni $m$ e $c$:
+\[
+\Pr[E(k,m)=c]=\frac{1}{|\mathcal{K}|}
+\]
+se ogni chiave produce un crittogramma diverso, e in termini bayesiani $\Pr[m\mid c]=\Pr[m]$: osservare il crittogramma non altera la probabilità a priori del messaggio. È una sicurezza incondizionata, valida anche contro un avversario con potenza di calcolo illimitata.
+\end{definizione}
+
+\textbf{Prova che OTP è sicuro.} Per ogni $m\in\{0,1\}^n$ e ogni $c\in\{0,1\}^n$ esiste esattamente una chiave $k\in\{0,1\}^n$ tale che $E(k,m)=c$, cioè $k=m\oplus c$. Poiché le chiavi sono uniformi,
+\[
+\Pr[E(k,m)=c]=\Pr[k=m\oplus c]=\frac{1}{2^n}.
+\]
+Tale probabilità non dipende da $m$: per ogni $m_0,m_1$ con $|m_0|=|m_1|$ e ogni $c$,
+\[
+\Pr[E(k,m_0)=c]=\frac{1}{2^n}=\Pr[E(k,m_1)=c].
+\]
+Quindi OTP gode di perfect secrecy. Usando la formula di Bayes si ottiene anche
+\[
+\Pr[m\mid c]=\frac{\Pr[c\mid m]\Pr[m]}{\Pr[c]}
+=\frac{2^{-n}\Pr[m]}{\sum_{m'}2^{-n}\Pr[m']}
+=\Pr[m],
+\]
+dove $\Pr[c\mid m]=1/2^n$ per ogni $m$.
+
+\subsection*{2. Trusted Third Party (TTP) e Puzzle di Merkle}
+\textbf{TTP.} Un Trusted Third Party è un'entità considerata affidabile da tutte le parti coinvolte, che media la distribuzione delle chiavi o l'autenticazione. Il problema da risolvere è la gestione delle chiavi con $n$ utenti: se ogni coppia dovesse condividere una chiave segreta si avrebbero $O(n^2)$ chiavi e ogni utente dovrebbe memorizzarne $O(n)$. Con un TTP online ogni utente $U_i$ condivide una sola chiave a lungo termine $k_i$ con il TTP. Quando Alice vuole comunicare con Bob, il TTP genera una chiave di sessione $k_{AB}$ e invia ad Alice $E(k_A,\text{``A,B''}\parallel k_{AB})$ e a Bob il ``ticket'' $E(k_B,\text{``A,B''}\parallel k_{AB})$. Il TTP quindi \emph{gestisce la distribuzione delle chiavi simmetriche} (e in Kerberos anche l'autenticazione). Esempi: Kerberos. Limiti: il TTP è un punto singolo di fiducia e di guasto, conosce tutte le chiavi di sessione, ed è online per ogni scambio; inoltre il protocollo deve essere protetto da replay (es.\ nonce/timestamp).
+
+\textbf{Puzzle di Merkle.} È un protocollo (1974) che permette ad Alice e Bob di accordarsi su una chiave segreta senza condividere segreti iniziali e senza un TTP online, sicuro solo contro un avversario passivo (\emph{eavesdropper}). Alice genera $2^{32}$ puzzle: per $i=1,\ldots,2^{32}$ sceglie casualmente $P_i\in\{0,1\}^{32}$ e $x_i,k_i\in\{0,1\}^{128}$ con $x_i$ tutti distinti, e calcola
+\[
+\text{puzzle}_i=E(0^{96}\parallel P_i,\; \text{``Puzzle \#''}\parallel x_i\parallel k_i).
+\]
+Invia tutti i puzzle a Bob. Bob ne sceglie uno a caso, lo risolve per forza bruta provando tutte le $2^{32}$ chiavi $P$, ottenendo $(x_j,k_j)$; usa $k_j$ come chiave condivisa e invia $x_j$ ad Alice in chiaro. Alice cerca il puzzle con identificatore $x_j$ e ricava $k_j$.
+
+Costi: Alice e Bob impiegano $O(2^{32})$ (in generale $O(n)$) operazioni; Eve, che vede tutti i puzzle ma non sa quale abbia scelto Bob, deve risolverli tutti impiegando $O(2^{64})$ (in generale $O(n^2)$). È quindi sicuro ma molto inefficiente: il divario tra lavoro legittimo e lavoro dell'attaccante è solo quadratico.
+
+\section*{Sicurezza}
+
+\subsection*{3. Software offuscato e anti-debug}
+No, non è un buon metodo per garantire la sicurezza di un sistema. Si tratta di \emph{security by obscurity}: la sicurezza si basa sul fatto che l'attaccante non riesca a comprendere il funzionamento dell'eseguibile, ma la compilazione, l'offuscamento e l'anti-debug aggiungono solo difficoltà reversibile, non una protezione crittografica. Chi ha accesso al programma può comunque analizzarlo in modo dinamico (debugger, tracing, emulazione, dump della memoria), osservare il traffico verso il server durante l'autenticazione e ricostruire il protocollo o scrivere un client alternativo che si autentichi senza conocerne il codice. Inoltre l'anti-debug e l'offuscamento complicano anche manutenzione, aggiornamenti e audit, e non proteggono se il segreto risiede nel client.
+
+La soluzione corretta è applicare la crittografia e buone pratiche di sicurezza: autenticazione robusta lato server, TLS con certificati, non inserire segreti nel client, validazione lato server, hashing e salatura delle password, principio del minimo privilegio, aggiornamenti e codice verificabile. L'offuscamento può essere al più un ostacolo accessorio, mai l'unica difesa.
+
+\subsection*{4. Password + OTP via SMS e secondo fattore}
+Dal punto di vista teorico, per aumentare la sicurezza bisogna aggiungere un fattore appartenente a una categoria \emph{diversa} da ``qualcosa che si sa''. Password e codice OTP via SMS sono già due fattori di tipo diverso (conoscenza e possesso del telefono), quindi la configurazione descritta è già multifattore; se invece si intendesse il solo SMS come ``password+OTP'', il modo per rafforzarla è introdurre un fattore di tipo diverso, per esempio ``qualcosa che si è'' (biometria: impronta digitale, scansione della retina, riconoscimento facciale), oppure un token hardware resistente alla clonazione.
+
+Una seconda password \emph{non è sufficiente}: è ancora ``qualcosa che si sa''. Due password appartengono alla stessa categoria e non aggiungono un fattore di sicurezza indipendente: chi ottiene una password con phishing, keylogging o riutilizzo spesso ottiene anche l'altra; inoltre l'entropia combinata di due segreti della stessa natura non equivale a un'autenticazione multifattore. Al massimo due password aumentano il costo di un attacco brute-force, ma non proteggono da compromissione del canale o del dispositivo. La sicurezza aumenta solo combinando fattori indipendenti (conoscenza + possesso + inerenza).
+
+\section*{Laboratorio}
+
+\subsection*{5. aircrack-ng}
+\textbf{Obiettivo.} aircrack-ng è una suite per la sicurezza delle reti wireless (IEEE 802.11) usata per valutare la robustezza di WEP e WPA/WPA2: permette di catturare traffico in modalità monitor e recuperare la chiave/passphrase della rete. Comprende strumenti come \texttt{airmon-ng} (attivazione modalità monitor), \texttt{airodump-ng} (cattura pacchetti e handshake), \texttt{aireplay-ng} (iniezione/replay per generare traffico) e \texttt{aircrack-ng} (cracking vero e proprio).
+
+\textbf{Strategia.} L'attacco è \emph{offline}: si cattura un file PCAP con traffico o handshake e poi si analizza localmente, senza tentativi di autenticazione online verso l'access point.
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{WEP:} si raccolgono pacchetti con molti IV (vettori di inizializzazione) distinti, eventualmente iniettando traffico ARP per accelerare la raccolta; aircrack-ng applica attacchi statistici sul key schedule di RC4 (FMS/KoreK/PTW) e ricava la chiave statica.
+\item \textbf{WPA/WPA2-PSK:} si cattura l'handshake a 4 vie (o un PMKID) e si esegue un attacco di dizionario o brute-force offline sulla passphrase, verificando i messaggi dell'handshake.
+\end{itemize}
+Poiché l'analisi avviene su pacchetti già catturati e non richiede di interagire con l'AP per ogni tentativo, l'attacco è offline; la sua efficacia dipende dalla quantità di IV catturati (WEP) o dalla debolezza della passphrase (WPA/WPA2).
+
+\end{document}

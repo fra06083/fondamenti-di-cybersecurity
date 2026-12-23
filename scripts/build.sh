@@ -26,6 +26,11 @@ for tex in "${files[@]}"; do
   (cd "$dir" && "$TECTONIC" -X compile "$(basename "$tex")" --outdir . --keep-logs)
 done
 
+if [ -f "$ROOT/laboratorio/laboratorio.tex" ]; then
+  echo "==> Compilazione: laboratorio/laboratorio.tex"
+  (cd "$ROOT/laboratorio" && "$TECTONIC" -X compile laboratorio.tex --outdir . --keep-logs)
+fi
+
 # Facoltativo: raccolta unica dei testi e delle soluzioni se pdfunite è disponibile.
 if command -v pdfunite >/dev/null 2>&1; then
   testi=()

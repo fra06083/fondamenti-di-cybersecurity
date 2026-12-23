@@ -1,0 +1,80 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{13-07-2023}{Soluzione proposta}
+
+\avviso{Soluzione redatta sulla base delle slide del corso.}
+
+\section*{Crittografia}
+
+\subsection*{1. Trapdoor function, RSA e attacchi alla versione textbook}
+Una \textbf{trapdoor one-way function} è una funzione facile da calcolare in un verso ma computazionalmente difficile da invertire senza un'informazione aggiuntiva segreta (la \emph{trapdoor}); se si possiede la trapdoor, l'inversione diventa efficiente. Formalmente una famiglia di trapdoor permutation è una terna di algoritmi efficienti $(G,F,F^{-1})$:
+\begin{itemize}[leftmargin=1.2em]
+\item $G()$ genera casualmente una coppia di chiavi $(pk,sk)$;
+\item $F(pk,\cdot):X\to X$ è una permutazione calcolabile efficientemente;
+\item $F^{-1}(sk,\cdot)$ inverte $F(pk,\cdot)$: per ogni $x\in X$, $F^{-1}(sk,F(pk,x))=x$;
+\item la sicurezza richiede che $F(pk,\cdot)$ sia one-way senza $sk$.
+\end{itemize}
+
+\textbf{RSA.} Siano $p,q$ primi grandi, $N=pq$ e $\varphi(N)=(p-1)(q-1)$. Si sceglie $e$ con $1<e<\varphi(N)$ e $\gcd(e,\varphi(N))=1$, e si calcola $d=e^{-1}\bmod \varphi(N)$, cioè $ed\equiv1\pmod{\varphi(N)}$.
+Le chiavi sono $pk=(N,e)$ e $sk=(N,d)$; la trapdoor è la fattorizzazione $N=pq$ nota a chi conosce $p,q$ (da cui si ricava $\varphi(N)$ e $d$).
+\[
+F(pk,x)=x^e\bmod N,\qquad F^{-1}(sk,y)=y^d\bmod N.
+\]
+Correttezza: per $\gcd(x,N)=1$, $(x^e)^d=x^{ed}=x^{1+k\varphi(N)}=(x^{\varphi(N)})^k x\equiv x\pmod N$ per il teorema di Eulero (e vale per ogni $x$ via CRT). La sicurezza si basa sull'RSA assumption (invertire $x^e\bmod N$ senza $d$ è difficile); il modo migliore noto per romperlo passa dalla fattorizzazione di $N$.
+
+\textbf{Attacco alla versione textbook.} Testo in chiaro RSA senza padding, $c=m^e\bmod N$, non è semanticamente sicuro perché è deterministico e malleabile. Un attacco concreto (quello discusso a lezione) riguarda l'invio di una chiave di sessione $k$ di 64 bit cifrata direttamente come $c=k^e\bmod N$: se $k$ si fattorizza come $k=k_1k_2$ con $k_1,k_2<2^{34}$ (probabilità circa 20\%), Eve può costruire una tabella di $c/k_1^e\bmod N$ per tutti i $k_1<2^{34}$ (circa $2^{34}$ operazioni), poi provare tutti i $k_2<2^{34}$ e cercare $k_2^e\bmod N$ nella tabella. In caso di match, $c\equiv(k_1k_2)^e$, quindi $k=k_1k_2$. Il costo totale è circa $2^{40}\ll 2^{64}$ (meet-in-the-middle). Altri attacchi textbook: se $e=3$ e $m^3<N$, basta la radice cubica intera di $c$; se lo stesso messaggio è cifrato con esponente piccolo verso più destinatari si può usare il CRT; inoltre la malleabilità consente di moltiplicare $c$ per $r^e$ ottenendo la cifratura di $mr$ (chosen-ciphertext). Rimedio: non usare textbook RSA, ma uno schema con padding randomizzato e sicuro (RSA-OAEP) o cifratura ibrida.
+
+\subsection*{2. 3DES e meet-in-the-middle su 2DES e 3DES}
+\textbf{Double DES (2DES).} Dato il cifrario a blocchi DES $E_K$ (blocco 64 bit, chiave 56 bit), si definisce
+\[
+\mathrm{2DES}(k_1,k_2,m)=E(k_1,E(k_2,m)),
+\]
+con decifratura $D(k_2,D(k_1,c))$. La chiave nominale è di 112 bit (due chiavi DES da 56 bit).
+
+\textbf{Meet-in-the-middle su 2DES.} Dati una coppia nota $(m,c)$ con $c=E(k_1,E(k_2,m))$, l'attaccante cerca $(k_1,k_2)$ tali che $E(k_2,m)=D(k_1,c)$.
+\begin{enumerate}[leftmargin=1.4em]
+\item Costruisce una tabella con tutte le $2^{56}$ chiavi $k_2$ e il valore $E(k_2,m)$ (per esempio ordinandola sulla seconda colonna).
+\item Per ciascuna delle $2^{56}$ chiavi $k_1$ calcola $D(k_1,c)$ e verifica se compare nella tabella.
+\item Se $E(k_2,m)=D(k_1,c)$, allora $E(k_1,E(k_2,m))=c$, individuando la coppia candidata $(k_1,k_2)$; eventuali falsi positivi si eliminano con un'altra coppia $(m',c')$.
+\end{enumerate}
+Costo: $2^{56}$ cifrature + ordinamento della tabella ($\sim 2^{56}\log 2^{56}$) + $2^{56}$ decifrature e ricerche ($\sim 2^{56}\log 2^{56}$), quindi circa $2^{56}$--$2^{57}$ operazioni e $2^{56}$ spazio, molto meno della forza bruta $2^{112}$.
+
+\textbf{Triple DES (3DES).} Si usa la composizione E-D-E con tre chiavi:
+\[
+\mathrm{3DES}(k_1,k_2,k_3,m)=E(k_1,D(k_2,E(k_3,m))),
+\]
+decifratura $D(k_3,E(k_2,D(k_1,c)))$; chiave nominale $3\times56=168$ bit, circa 3 volte più lento di DES. Con $k_1=k_2=k_3$ si ottiene un singolo DES (compatibilità); nella variante a due chiavi si usa $k_1=k_3$.
+
+\textbf{Meet-in-the-middle su 3DES.} Posto $c=E(k_1,D(k_2,E(k_3,m)))$, si cerca l'uguaglianza $E(k_3,m)=E(k_2,D(k_1,c))$. Si costruisce una tabella di $E(k_3,m)$ per tutte le $2^{56}$ chiavi $k_3$ (spazio $2^{56}$); poi, per ogni coppia $(k_1,k_2)$ (da $2^{56}\times2^{56}=2^{112}$ possibilità), si calcola $E(k_2,D(k_1,c))$ e si cerca nella tabella. Il tempo è dell'ordine di $2^{112}$ operazioni (trascurando i fattori logaritmici; le slide riportano $<2^{118}$ includendo ordinamento/ricerca), con spazio $2^{56}$, molto minore della forza bruta $2^{168}$. Questo mostra che 3DES offre sicurezza computazionale attorno a 112 bit, non 168.
+
+\section*{Sicurezza}
+
+\subsection*{3. Anonimizzare un attacco di rete}
+Un metodo per anonimizzare un attacco di rete è instradare il traffico attraverso una rete anonima come i \textbf{mix network} o l'\textbf{onion routing/Tor}: il traffico viene incapsulato in più strati di cifratura e fatto passare per una catena di relay (entry, middle, exit), oppure si usano proxy/VPN, reti di bot, indirizzi IP spoofati o servizi di terze parti. Nei mix i messaggi vengono accumulati in batch e rimescolati, rendendo difficile associare mittente e destinatario; onion routing offre bassa latenza usando un circuito di relay con chiavi simmetriche per salto e crittografia a strati.
+
+\textbf{L'anonimizzazione è utile per questo genere di attacchi?} Per l'attaccante sì, almeno in parte: nascondere l'origine rende difficile attribuire l'attacco, bloccare l'IP sorgente o risalire al responsabile, e può facilitare attacchi come scansioni, DoS distribuiti, phishing o download di contenuti. Tuttavia non è una garanzia: l'anonimato può essere rotto con correlazione temporale/volumetrica del traffico, analisi dei relay, log dell'exit node, errori operativi o identificazione del contenuto, e non riduce i requisiti di risorse dell'attacco (es.\ un DDoS richiede comunque molti dispositivi). Inoltre l'anonimizzazione non rende lecito l'attacco: è utile all'attaccante per evadere il tracciamento, mentre per il difensore è un'indicazione a rafforzare logging, attribuzione, rate limiting e protezioni. Tor non offre anonimato perfetto (si veda la slide sui leak).
+
+\subsection*{4. Permessi UNIX, accesso al disco e limiti}
+\textbf{Modello di permessi UNIX.} Ogni file (e directory) ha un proprietario (\texttt{user}), un gruppo proprietario (\texttt{group}) e permessi di 9 bit: lettura (\texttt{r}), scrittura (\texttt{w}) ed esecuzione (\texttt{x}) per owner, group e other (es.\ \texttt{rw-r--r--} = 644, \texttt{rwxr-xr-x} = 755). Il kernel identifica ogni processo con UID/GID reali ed efficaci e, a ogni accesso, controlla i permessi tramite le system call (es.\ \texttt{open}), usando l'UID/GID efficace. Esistono anche i permessi speciali setuid, setgid e sticky; le ACL POSIX permettono di concedere permessi più granulari a utenti/gruppi specifici.
+
+\textbf{Perché non si possono modificare i byte direttamente sul disco?} Il modello è un \emph{access control} mediato dal sistema operativo: un processo non accede ai blocchi del disco se non tramite il filesystem e le system call, che verificano i permessi sul file (via ACL e UID/GID efficace). L'accesso diretto al dispositivo a blocchi (es.\ \texttt{/dev/sda}) è riservato a root; un utente normale non ha il permesso di leggere/scrivere quel device. Inoltre il filesystem astrae i byte in file e directory, e il kernel applica le regole di proprietà/gruppo/permessi: anche se un utente conosce la posizione fisica dei byte, non può accedervi direttamente senza passare dai controlli. Eventuali programmi setuid possono elevare temporaneamente i privilegi solo per operazioni controllate.
+
+\textbf{Limiti.} (1) Granularità grossolana: i permessi UNIX classici valgono per l'intero file, non per singoli record/righe (es.\ non si può permettere a un utente di modificare solo la propria password in \texttt{/etc/passwd}); (2) DAC: il proprietario può decidere chi accede e cambiare i permessi, quindi un errore/compromissione del proprietario espone il file; (3) root/setuid concentrano troppi privilegi (all-or-nothing); (4) gestione di gruppi e ACL complessa; (5) non impedisce malware che gira con i permessi dell'utente.
+
+\textbf{Modelli alternativi.} POSIX ACL per permessi granulari; \textbf{Mandatory Access Control} con etichette di sicurezza e policy centralizzate (SELinux, AppArmor, Smack, Tomoyo; Bell-LaPadula per la confidenzialità, Biba per l'integrità); \textbf{capabilities} per spezzare i privilegi di root in permessi specifici (es.\ \texttt{CAP\_NET\_ADMIN}, \texttt{CAP\_DAC\_OVERRIDE}); sandboxing/seccomp, isolamento in container/VM, cifratura dei file e minimo privilegio.
+
+\section*{Laboratorio}
+
+\subsection*{5. Strategie di cracking con hashcat}
+Hashcat è uno strumento di password recovery che lavora offline su hash; si specifica il tipo di hash con \texttt{-m} e la modalità di attacco con \texttt{-a}. Le strategie principali sono:
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Dictionary attack} (\texttt{-a 0}): prova le parole di una wordlist (es.\ \texttt{rockyou.txt}) contro l'hash; con il sale si usa la sintassi \texttt{hash:salt}.
+\item \textbf{Brute-force / mask attack} (\texttt{-a 3}): prova tutte le combinazioni; le \emph{maschere} limitano i tentativi a un pattern noto (es.\ lettere minuscole, cifre, lunghezza fissa), riducendo enormemente lo spazio di ricerca.
+\item \textbf{Rule-based attack} (\texttt{-a 0 -r regole}): applica regole di trasformazione alle parole del dizionario (maiuscole, aggiunta di cifre/simboli, sostituzioni), ad esempio \texttt{\$x} per aggiungere un carattere in coda.
+\item \textbf{Combinator attack} (\texttt{-a 1}): combina parole da due dizionari.
+\item \textbf{Hybrid wordlist+mask} (\texttt{-a 6/7}): combina parole del dizionario con maschere (es.\ parola + cifre finali).
+\end{itemize}
+In generale si usano GPU/FPGA e più istanze in parallelo; hashcat salva i risultati nel \texttt{potfile} e \texttt{--show} visualizza gli hash risolti. Le strategie precomputate (tabelle/rainbow table) sono un'alternativa time-memory tradeoff; il salt rende inefficaci le tabelle precomputate condivise e obbliga a dictionary/brute-force mirati.
+
+\end{document}

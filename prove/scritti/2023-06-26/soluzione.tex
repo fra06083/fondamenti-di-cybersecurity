@@ -1,0 +1,68 @@
+\documentclass[a4paper,11pt]{article}
+\input{../../../common/preambolo.tex}
+\begin{document}
+\intestazione{26-06-2023}{Soluzione proposta}
+
+\avviso{Soluzione redatta a partire dalla correzione ufficiale e dalle slide del corso.}
+
+\section*{Crittografia}
+
+\subsection*{1. PRG, stream cipher, PRG impredicibile e sicuro}
+Un \textbf{Pseudorandom Generator (PRG)} è una funzione deterministica ed efficientemente calcolabile
+\[
+G:\{0,1\}^s\to\{0,1\}^n,\qquad n\gg s,
+\]
+che espande un seme corto $k\in\{0,1\}^s$ in una stringa pseudo-casuale lunga $n$. Il seme deve essere casuale/imprevedibile (tipicamente generato da un TRNG).
+
+Un \textbf{cifrario a flusso} (stream cipher) usa un PRG al posto dell'OTP: dati $k\in\{0,1\}^s$ e un messaggio $m\in\{0,1\}^n$,
+\[
+E(k,m)=G(k)\oplus m,\qquad D(k,c)=G(k)\oplus c.
+\]
+La chiave $k$ deve essere casuale e non deve mai essere riutilizzata per due messaggi, altrimenti $c_1\oplus c_2=m_1\oplus m_2$ (two-time pad attack). La sicurezza dipende interamente dalla qualità del PRG e dalla lunghezza del seme: un PRG sicuro deve superare il test di indistinguibilità (nessun distinguisher efficiente distingue $G(k)$ con $k$ uniforme da una stringa uniforme in $\{0,1\}^n$) e il next-bit test.
+
+\textbf{Un cifrario a flusso può essere perfettamente sicuro?} No, in generale un cifrario a flusso con PRG deterministico e chiave $|K|=2^s<2^n=|\mathcal{P}|$ non può avere perfect secrecy: per il teorema di Shannon la perfect secrecy richiede $|\mathcal{K}|\ge|\mathcal{P}|$, cioè una chiave almeno lunga quanto il messaggio. L'OTP è l'unico caso limite (keystream davvero casuale lungo quanto il messaggio), ma non è un PRG "pratico" con seme corto. La sicurezza offerta da uno stream cipher è quindi computazionale/semantica, non incondizionata.
+
+\textbf{PRG impredicibile.} Formalmente, un PRG $G$ è \emph{imprevedibile} (next-bit unpredictable) se per ogni algoritmo efficiente $\mathcal{A}$ e per ogni posizione $i$,
+\[
+\Pr\big[\mathcal{A}(G(k)_{1\ldots i})=G(k)_{i+1}\big]\le \frac12+\operatorname{negl}(s),
+\]
+dove $k$ è uniforme in $\{0,1\}^s$ e $\operatorname{negl}(s)$ è una funzione trascurabile. In altre parole, conoscendo un prefisso arbitrariamente lungo dell'output non si può predire il bit successivo con probabilità significativamente maggiore di $1/2$.
+
+La connessione con la sicurezza è data dal teorema di equivalenza (Yao): un PRG è \emph{sicuro} (computazionalmente indistinguibile da una stringa uniforme della stessa lunghezza) se e solo se è impredicibile. Se un distinguisher riuscisse a distinguere l'output da una stringa casuale, esisterebbe un predittore del next-bit; viceversa, un predittore del bit successivo permette di costruire un distinguisher efficiente. Quindi la definizione formale di PRG impredicibile è la caratterizzazione operativa della sicurezza di un PRG.
+
+\subsection*{2. Protocollo di Diffie-Hellman}
+\textbf{Idea ad alto livello.} Alice e Bob vogliono accordarsi su una chiave segreta condivisa senza avere segreti comuni iniziali e senza un TTP online, comunicando su un canale pubblico. La sicurezza si basa sulla difficoltà del problema del logaritmo discreto.
+
+\textbf{Protocollo.} Si fissano pubblicamente un numero primo grande $p$ (almeno 2048 bit) e un generatore $g$ di $\Z_p^*$.
+\begin{enumerate}[leftmargin=1.4em]
+\item Alice sceglie un intero segreto casuale $a\in\{1,\ldots,p-2\}$, calcola $A=g^a\bmod p$ e invia $A$ a Bob.
+\item Bob sceglie un intero segreto casuale $b\in\{1,\ldots,p-2\}$, calcola $B=g^b\bmod p$ e invia $B$ ad Alice.
+\item Alice calcola $K=(B)^a\bmod p=(g^b)^a=g^{ab}\bmod p$.
+\item Bob calcola $K'=(A)^b\bmod p=(g^a)^b=g^{ab}\bmod p=K$.
+\end{enumerate}
+La chiave condivisa è $K=g^{ab}\bmod p$; un avversario passivo vede $p,g,A,B$ ma non $a,b$.
+
+\textbf{Sicurezza.} La sicurezza computazionale si basa sul \textbf{discrete logarithm problem} (DLP): dati $p,g$ e $g^a\bmod p$, trovare $a$ è computazionalmente difficile per $p$ grande; equivalentemente si assume difficile il problema di Diffie-Hellman computazionale (CDH): calcolare $g^{ab}$ da $g^a$ e $g^b$. In pratica il protocollo non è autenticato, quindi è vulnerabile ad attacchi attivi: un Man-in-the-Middle (MiTM) può impersonare Alice verso Bob e Bob verso Alice, negoziando due chiavi separate e leggendo/alterando tutto il traffico. Inoltre può subire weak-key/small-subgroup attacks se $g$ non è generatore o se non si validano i parametri. La soluzione al MiTM è autenticare le chiavi pubbliche con certificati/PKI o firme digitali (DH autenticato, TLS/SSH).
+
+\section*{Sicurezza}
+
+\subsection*{3. Esempio pratico di security by obscurity}
+Un esempio classico è l'occultamento del \textbf{SSID} di una rete Wi-Fi: l'access point non trasmette il nome della rete nei beacon, sperando che un attaccante non riesca a individuarla o a connettersi. Allo stesso modo si possono citare il cambiamento della porta di un servizio, il filtraggio dei MAC address o l'offuscamento del codice: sono tutti ostacoli non crittografici.
+
+\textbf{Attacco.} L'occultamento del SSID è facilmente aggirabile: i client legittimi che si associano inviano frame di probe request/association in chiaro contenenti il SSID (oppure lo si ottiene catturando il traffico di un client già connesso, o deautenticandolo). Con un'interfaccia in modalità monitor e strumenti come Wireshark/airodump-ng si legge il SSID in chiaro. Analogamente il MAC filtering si aggira con lo spoofing dell'indirizzo MAC di un client autorizzato. La sicurezza by obscurity non protegge quindi da un attaccante motivato: occorre usare WPA2/WPA3, crittografia forte e autenticazione.
+
+\subsection*{4. Challenge-response e apertura delle automobili}
+Il meccanismo \textbf{challenge-response} serve a dimostrare il possesso di un segreto senza trasmetterlo in chiaro (autenticazione senza rivelazione del segreto). Il verificatore invia una \emph{sfida} casuale (nonce) $r$; il prover calcola una risposta $f_k(r)$ usando la chiave segreta condivisa $k$ (per esempio un MAC/cifratura di $r$) e la invia; il verificatore ricalcola $f_k(r)$ e confronta. Un attaccante che registra lo scambio non può riutilizzare la risposta per una nuova sfida, perché $r$ cambia ogni volta (protezione dal replay).
+
+\textbf{Applicazione all'automobile.} Il telecomando invia un comando di apertura; l'auto risponde con un nonce casuale $r$; il telecomando cifra/autentica $r$ con la chiave condivisa e restituisce la risposta; solo se la risposta è corretta l'auto esegue il comando. In questo modo il comando non viene eseguito se l'attaccante non possiede la chiave e non basta registrare un comando valido per riprodurlo, perché la sfida è diversa a ogni apertura.
+
+\textbf{Attacchi.} Un attacco classico è il \textbf{known-plaintext attack}: il nonce viaggia in chiaro e l'attaccante può osservare coppie $(r, f_k(r))$; se il cifrario/autenticatore è debole (es.\ KeeLoq o cifrari leggeri con poche operazioni) si può ricostruire la chiave o prevedere le risposte. Inoltre sono possibili attacchi di \emph{relay} (due dispositivi che inoltrano la sfida dal telecomando vicino all'auto) e attacchi di tipo \emph{rollback/jamming} che sfruttano il riutilizzo di codici in sistemi con contatori sincronizzati; contromisure: crittografia moderna (AES), challenge-response con MAC e contatori, distanza/range checking e protezioni contro relay.
+
+\section*{Laboratorio}
+
+\subsection*{5. Rainbow Tables e salt}
+No, nel caso generale non è sensato: le Rainbow Tables sono un attacco \emph{precomputato}, cioè tabelle costruite in anticipo su una funzione hash senza salt. Il \textbf{salt} è un valore casuale aggiunto alla password prima dell'hash, memorizzato in chiaro insieme all'hash: $h=H(\text{salt}\parallel\text{password})$. Poiché il salt è diverso per ogni utente, la stessa password produce hash diversi e una tabella arcobaleno precomputata per hash senza salt diventa inutile; bisognerebbe generare una tabella ad hoc per ogni salt, con costo di precomputazione proibitivo.
+
+Fa eccezione il caso in cui l'attaccante conosca già il salt e abbia tempo/risorse per generare una tabella arcobaleno specifica per quel salt (anziché una tabella universale). Il salt non impedisce comunque attacchi di dizionario/brute-force mirati sul singolo hash, ma obbliga a ripeterli per ogni utente e rende inefficaci le tabelle precomputate condivise.
+
+\end{document}
