@@ -26,6 +26,7 @@
 
 \tableofcontents
 \newpage
+\thispagestyle{plain}
 
 \section*{Premessa}
 \addcontentsline{toc}{section}{Premessa}
@@ -56,13 +57,13 @@ La procedura vista a lezione è la seguente:
   \item in VirtualBox aprire \emph{Strumenti $\to$ Rete}, creare una rete NAT
         chiamata \texttt{NatNetwork}, configurarla con indirizzo
         \texttt{10.0.2.0/24} e DHCP abilitato;
-  \item selezionare la VM, aprire \emph{Impostazioni $\to$ Rete}, scegliere
-        ``Rete con NAT'' e collegarla a \texttt{NatNetwork};
-  \item in \emph{Avanzate} impostare la \emph{mode promiscua} su
+  \item nella VM aprire \emph{Impostazioni $\to$ Rete}, scegliere ``Rete con
+        NAT'' e collegarla a \texttt{NatNetwork};
+  \item in \emph{Avanzate} impostare la \emph{modalità promiscua} su
         ``Permetti tutto'' (serve per sniffing e analisi del traffico);
   \item avviare la VM. Credenziali di default: utente \texttt{kali}, password
         \texttt{kali};
-  \item impostare il fuso orario e la tastiera italiana:
+  \item impostare il fuso orario:
 \end{enumerate}
 
 \begin{lstlisting}[language=bash]
@@ -94,10 +95,9 @@ In rete \texttt{ALMAWIFI} usare invece il DNS dell'Ateneo:
 
 \section{Lab 1 --- Aritmetica modulare, inversi e RSA}
 
-\begin{avviso}
-Argomenti: algoritmo di Euclide ed Euclide esteso, inverso moltiplicativo,
-esponenziazione modulare con square-and-multiply, crittosistema RSA.
-\end{avviso}
+\avviso{Argomenti: algoritmo di Euclide ed Euclide esteso, inverso
+moltiplicativo, esponenziazione modulare con square-and-multiply, crittosistema
+RSA.}
 
 \subsection{Algoritmo di Euclide}
 
@@ -199,14 +199,21 @@ Square_and_Multiply(x, c, n):
             z = z*x mod n
     return z
 \end{lstlisting}
-Esempio: $11^7\bmod 13$ con $7=(111)_2$:
-\[
-  11 \xrightarrow{\text{quadrato}\cdot 11} 11^3\equiv 4 \pmod{13}
-  \xrightarrow{\text{quadrato}\cdot 11} 4^2\cdot 11=176\equiv 7 \pmod{13}
-  \xrightarrow{\text{quadrato}\cdot 11} 7^2\cdot 11=539\equiv 6 \pmod{13}.
-\]
-Più in dettaglio, i valori intermedi del ciclo sono $11$, $4$, $6$ e
-$11^7=19\,487\,171$ diviso per $13$ dà resto $6$.
+Esempio: $11^7\bmod 13$ con $7=(111)_2$. Il ciclo di square-and-multiply
+produce:
+\begin{center}
+\begin{tabular}{c|c|c|c}
+\toprule
+bit & $z^2\bmod 13$ & se bit $=1$: moltiplica per $11$ & nuovo $z$ \\
+\midrule
+1 & $1^2=1$ & $1\cdot 11$ & $11$ \\
+1 & $11^2\equiv 4$ & $4\cdot 11=44\equiv 5$ & $5$ \\
+1 & $5^2=25\equiv 12$ & $12\cdot 11=132\equiv 2$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Quindi $11^7\equiv 2\pmod{13}$. Verifica: $11^7=19\,487\,171$ e
+$19\,487\,171=13\cdot 1\,499\,013+2$.
 
 \subsection{Il crittosistema RSA}
 
@@ -283,11 +290,9 @@ si firma l'hash del documento, non il documento intero).
 
 \section{Lab 2 --- Ethical hacking, hash e password}
 
-\begin{avviso}
-Argomenti: hacker white/black hat, bug bounty, VAPT, Tor e onion routing,
-hash crittografici, attacchi alle password, hash chain, rainbow table, salt,
-hashcat, OverTheWire Bandit.
-\end{avviso}
+\avviso{Argomenti: hacker white/black hat, bug bounty, VAPT, Tor e onion
+routing, hash crittografici, attacchi alle password, hash chain, rainbow
+table, salt, hashcat, OverTheWire Bandit.}
 
 \subsection{Ethical hacking e VAPT}
 
@@ -470,7 +475,7 @@ Parametri importanti:
 \end{itemize}
 Gli hash risolti vengono salvati in
 \texttt{\textasciitilde/.local/share/hashcat/hashcat.potfile}.
-Per identificare un hash si puede usare \texttt{hashid}, anche se non è sempre
+Per identificare un hash si può usare \texttt{hashid}, anche se non è sempre
 univoco.
 
 \paragraph{Dizionario e salt.} Estrarre la wordlist di Kali e provare:
@@ -564,11 +569,9 @@ consultare il manuale con \texttt{man}.
 
 \section{Lab 3 --- Crittografia applicata: OpenSSL, TLS e PGP}
 
-\begin{avviso}
-Argomenti: AES, modalità di operazione, OpenSSL da riga di comando, derivazione
-della chiave da password (PBKDF), esperimento di Tux, certificati TLS,
-Pretty Good Privacy (PGP/GPG) e decifratura dei file di laboratorio.
-\end{avviso}
+\avviso{Argomenti: AES, modalità di operazione, OpenSSL da riga di comando,
+derivazione della chiave da password (PBKDF), esperimento di Tux, certificati
+TLS, Pretty Good Privacy (PGP/GPG) e decifratura dei file di laboratorio.}
 
 \subsection{AES e modalità di operazione}
 
