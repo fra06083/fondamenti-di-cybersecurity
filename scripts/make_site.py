@@ -62,6 +62,7 @@ def main() -> None:
 
     raccolte = []
     for fn, label in (
+        ("raccolta-completa.pdf", "Raccolta completa (laboratorio + esami + soluzioni)"),
         ("raccolta-testi.pdf", "Raccolta completa dei testi"),
         ("raccolta-soluzioni.pdf", "Raccolta completa delle soluzioni"),
     ):

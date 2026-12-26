@@ -31,19 +31,32 @@ if [ -f "$ROOT/laboratorio/laboratorio.tex" ]; then
   (cd "$ROOT/laboratorio" && "$TECTONIC" -X compile laboratorio.tex --outdir . --keep-logs)
 fi
 
-# Facoltativo: raccolta unica dei testi e delle soluzioni se pdfunite è disponibile.
+# Facoltativo: raccolte PDF uniche se pdfunite è disponibile.
 if command -v pdfunite >/dev/null 2>&1; then
   testi=()
   soluzioni=()
+  completa=()
+  if [ -f "$ROOT/laboratorio/laboratorio.pdf" ]; then
+    completa+=("$ROOT/laboratorio/laboratorio.pdf")
+  fi
   for d in "$ROOT"/prove/scritti/*/; do
-    [ -f "$d/testo.pdf" ] && testi+=("$d/testo.pdf")
-    [ -f "$d/soluzione.pdf" ] && soluzioni+=("$d/soluzione.pdf")
+    if [ -f "$d/testo.pdf" ]; then
+      testi+=("$d/testo.pdf")
+      completa+=("$d/testo.pdf")
+    fi
+    if [ -f "$d/soluzione.pdf" ]; then
+      soluzioni+=("$d/soluzione.pdf")
+      completa+=("$d/soluzione.pdf")
+    fi
   done
   if [ "${#testi[@]}" -gt 0 ]; then
     pdfunite "${testi[@]}" "$ROOT/prove/raccolta-testi.pdf"
   fi
   if [ "${#soluzioni[@]}" -gt 0 ]; then
     pdfunite "${soluzioni[@]}" "$ROOT/prove/raccolta-soluzioni.pdf"
+  fi
+  if [ "${#completa[@]}" -gt 0 ]; then
+    pdfunite "${completa[@]}" "$ROOT/prove/raccolta-completa.pdf"
   fi
   echo "==> Create raccolte PDF (se pdfunite è disponibile)."
 fi
